@@ -42,6 +42,7 @@ TestCase {
         keyClick(Qt.Key_Return);
         compare(launch.count, 1);
         compare(launch.signalArguments[0][0], url);
+        compare(launch.signalArguments[0][1].source, "Example Video");
         picker.queryText = "Solaris";
         verify(!picker.showing);
         compare(picker.rows.length, 0);

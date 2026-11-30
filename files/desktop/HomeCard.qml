@@ -84,18 +84,32 @@ Item {
                 Layout.preferredHeight: Layout.preferredWidth
                 source: root.control.iconImage || root.control.icon.name
             }
-            Controls.Label {
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
-                text: root.control.text
-                textFormat: Text.PlainText
-                color: "#f5f6f2"
-                font.family: "Inter"
-                font.pixelSize: Math.round(Math.max(17, Math.min(card.width * 0.078, 25)))
-                font.weight: Font.Medium
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
-                elide: Text.ElideRight
+                spacing: 2
+                Controls.Label {
+                    Layout.fillWidth: true
+                    text: root.control.text
+                    textFormat: Text.PlainText
+                    color: "#f5f6f2"
+                    font.family: "Inter"
+                    font.pixelSize: Math.round(Math.max(17, Math.min(card.width * 0.078, 25)))
+                    font.weight: Font.Medium
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                }
+                Controls.Label {
+                    Layout.fillWidth: true
+                    visible: root.control.showSource === true
+                    text: visible ? root.control.subtitle : ""
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: "#b6c2bb"
+                    font.family: "Inter"
+                    font.pixelSize: Math.max(14, Math.round(card.width * 0.053))
+                }
             }
         }
 

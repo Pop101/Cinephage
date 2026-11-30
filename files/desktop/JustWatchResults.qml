@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls as Controls
 import QtCore
+import org.kde.plasma.workspace.dbus as DBus
 import org.kde.bigscreen as Bigscreen
 import org.kde.kirigami as Kirigami
 import "JustWatch.js" as JustWatch
@@ -16,7 +17,16 @@ ColumnLayout {
     property var rows: []
     property string status: ""
     property alias searchButton: search
-    signal launchRequested(string url)
+    signal launchRequested(string url, var offer)
+
+    function rememberOffer(offer) {
+        if (!offer.source) return;
+        DBus.SessionBus.asyncCall({
+            service: "org.cinephage.RecentTitles", path: "/org/cinephage/RecentTitles",
+            iface: "org.cinephage.RecentTitles", member: "RememberOffer", signature: "(sss)",
+            arguments: [offer.url, offer.label, offer.source]
+        });
+    }
 
     visible: queryText.trim().length > 0
     onQueryTextChanged: reset()
@@ -141,7 +151,7 @@ ColumnLayout {
             event.accepted = true;
         }
         function activate() {
-            if (currentIndex >= 0 && currentIndex < count) root.launchRequested(root.rows[currentIndex].url);
+            if (currentIndex >= 0 && currentIndex < count) root.launchRequested(root.rows[currentIndex].url, root.rows[currentIndex]);
         }
         Keys.onReturnPressed: activate()
         Keys.onEnterPressed: activate()
@@ -157,7 +167,7 @@ ColumnLayout {
             descriptionItem.textFormat: Text.PlainText
             text: modelData.label
             description: modelData.detail
-            onClicked: root.launchRequested(modelData.url)
+            onClicked: root.launchRequested(modelData.url, modelData)
         }
     }
 }

@@ -38,10 +38,10 @@ function results(payload) {
             const detail = provider + " · " + (labels[type] ?? type ?? "Watch") + price;
             if (seen.has(detail)) continue;
             seen.add(detail);
-            rows.push({label: name, detail: detail, url: link});
+            rows.push({label: name, source: provider, detail: detail, url: link});
         }
         if (/^\/[a-z]{2}\/(?:[^/?#]+\/)+[^/?#]+/.test(title.fullPath ?? "")) {
-            rows.push({label: name, detail: seen.size ? "All offers on JustWatch" : "Check availability on JustWatch",
+            rows.push({label: name, source: "JustWatch", detail: seen.size ? "All offers on JustWatch" : "Check availability on JustWatch",
                        url: "https://www.justwatch.com" + title.fullPath});
         }
     }

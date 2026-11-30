@@ -20,6 +20,7 @@ Turn a spare PC into a streaming box.
 ## Using Cinephage
 
 - **Watch from the couch.** Pick your streaming services and revisit weekly picks. Firefox includes uBlock Origin and SponsorBlock. Live captions and Night Listening work across apps.
+- **Pick up a title.** Recently viewed sits above recent services on Home. Select a card to reopen its episode, provider page, or local media file. History stays on the box.
 - **Find a movie or show.** Open Bigscreen Search, type the title, then choose **Search movies and TV on JustWatch**. Select a provider offer to open that title in Firefox. Change the two-letter country code for regional offers.
 - **Make it yours.** Open Settings → Streaming Services to change the lineup. TV Store features media apps and opens the full catalog.
 - **Update the box.** Open Updates & Recovery to check for a new version, restart into it, or roll back.

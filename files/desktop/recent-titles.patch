@@ -1,0 +1,18 @@
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
+@@ -235,2 +235,11 @@
++        RecentTitles {
++            id: titleHistory
++            opacity: root.sectionOpacity(titleHistory)
++            navigationUp: root.adjacentSection(titleHistory, -1)
++            navigationDown: root.adjacentSection(titleHistory, 1)
++            onActiveFocusChanged: if (activeFocus)
++                launcherHomeColumn.currentSection = titleHistory
++        }
++
+         DelegateListView {
+             id: recentView
+@@ -244,2 +253,2 @@
+-            title: i18n("Recent")
++            title: i18n("Recent apps & services")
+             opacity: root.sectionOpacity(recentView)

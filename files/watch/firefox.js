@@ -16,6 +16,7 @@ defaultPref("browser.safebrowsing.downloads.enabled", true);
 defaultPref("dom.disable_open_during_load", true);
 defaultPref("permissions.default.desktop-notification", 2);
 defaultPref("media.hardwaremediakeys.enabled", true);
+defaultPref("media.privatebrowsing.metadata.enabled", false);
 defaultPref("media.ffmpeg.vaapi.enabled", true);
 defaultPref("browser.fullscreen.autohide", true);
 defaultPref("full-screen-api.transition-duration.enter", "0 0");

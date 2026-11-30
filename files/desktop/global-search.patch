@@ -33,7 +33,7 @@
 +                            filmSearch.searchButton.forceActiveFocus();
 +                        } else if (listView.count > 0) {
                              listView.forceActiveFocus();
-@@ -163,4 +175,20 @@
+@@ -163,4 +175,22 @@
 
 +            JustWatchResults {
 +                id: filmSearch
@@ -44,9 +44,11 @@
 +                queryText: queryField.text
 +                queryField: root.searchInput
 +                localResults: listView.count > 0 ? listView : root.searchInput
-+                onLaunchRequested: url => {
-+                    if (Plasmoid.openWatchOffer(url)) root.hideOverlay();
-+                    else status = qsTr("Could not open the browser. Try another offer.");
++                onLaunchRequested: (url, offer) => {
++                    if (Plasmoid.openWatchOffer(url)) {
++                        filmSearch.rememberOffer(offer);
++                        root.hideOverlay();
++                    } else status = qsTr("Could not open the browser. Try another offer.");
 +                }
 +            }
 +
@@ -54,7 +56,7 @@
              QQC2.ScrollView {
 +                visible: !filmSearch.showing
                  Layout.fillWidth: true
-@@ -182,2 +210,3 @@
+@@ -182,2 +212,3 @@
              Item {
 +                visible: !filmSearch.showing
                  Layout.fillWidth: true

@@ -76,6 +76,7 @@ let
   render = pkgs.writeShellScriptBin "cinephage-update-watch" ''
     exec ${refresh}/bin/cinephage-refresh-fmhy --render-only "$@"
   '';
+  historyPython = pkgs.python3.withPackages (ps: [ ps.pygobject3 ]);
   roomPython = pkgs.python3.withPackages (ps: [ ps.pyside6 ]);
   room = pkgs.writeShellScriptBin "cinephage-room" ''
     export PATH="${lib.makeBinPath [ pkgs.flatpak pkgs.kdePackages.discover pkgs.kdePackages.kservice config.nix.package ]}:$PATH"
@@ -117,6 +118,21 @@ in
   ] ++ map (name: "L+ ${home}/.local/bin/${name} - - - - ${systemBin}/${name}")
     [ "cinephage-browser" "cinephage-settings" "cinephage-refresh-fmhy" "cinephage-update-watch" ]
     ++ map (id: "L ${home}/.local/share/applications/${id}.desktop - - - - ${systemShare}/applications/${id}.desktop") desktopIds;
+
+  systemd.user.services.cinephage-recent-titles = {
+    description = "Remember recently viewed titles on this box";
+    wantedBy = [ "graphical-session.target" ];
+    partOf = [ "graphical-session.target" ];
+    unitConfig.ConditionUser = "cinephage";
+    path = [ pkgs.systemd pkgs.mpv browser ];
+    serviceConfig = {
+      Type = "dbus";
+      BusName = "org.cinephage.RecentTitles";
+      ExecStart = "${historyPython}/bin/python3 -B ${src}/lib/recent_titles_service.py";
+      Restart = "on-failure";
+      RestartSec = 3;
+    };
+  };
 
   systemd.user.services.cinephage-initialize-watch = {
     description = "Prepare the offline Watch library";
