@@ -3,3 +3,4 @@
 /result
 /result-*
 *.img
+__pycache__/

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
 from catalog import CATALOG, SOURCE, preferences, visible
 from fmhy_refresh import Paths, atomic_write, load_manifest
 from initialize import initialize
+import maintenance
 
 ICON_ROOT = Path("/run/current-system/sw/share/icons/hicolor/256x256/apps")
 FEATURED = [
@@ -37,7 +38,7 @@ class Room(QWidget):
         self.address_timer = QTimer(self)
         self.address_timer.setInterval(3000)
         self.address_timer.timeout.connect(self.update_address)
-        self.setWindowTitle({"store": "TV Store", "services": "Manage Services"}.get(mode, "Cinephage Setup"))
+        self.setWindowTitle({"store": "TV Store", "services": "Manage Services", "recovery": "Updates & Recovery"}.get(mode, "Cinephage Setup"))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(48, 32, 48, 32)
         self.body = QWidget()
@@ -54,7 +55,12 @@ class Room(QWidget):
             QListWidget::item { padding: 6px; }
             QListWidget::item:selected { background: #a8edba; color: #102119; }
         """)
-        if mode == "store":
+        if mode == "recovery":
+            self.maintenance_timer = QTimer(self)
+            self.maintenance_timer.timeout.connect(self.update_recovery)
+            self.recovery()
+            self.maintenance_timer.start(1500)
+        elif mode == "store":
             self.store()
         elif mode == "services":
             self.services()
@@ -218,6 +224,79 @@ class Room(QWidget):
         job.finished.connect(lambda code, status: done(code == 0 and status == QProcess.ExitStatus.NormalExit))
         job.start(program, args)
 
+    def recovery(self):
+        self.screen("recovery", "Updates & Recovery", "Updates take effect when you restart. Your accounts and Wi-Fi carry over.")
+        self.version = QLabel()
+        self.column.addWidget(self.version)
+        self.check_button = self.button("Check for updates", lambda: self.maintenance_job("check"))
+        self.install_button = self.button("Install update", lambda: self.maintenance_job("install"))
+        self.rollback_button = self.button("Restore previous version", lambda: self.maintenance_job("rollback"))
+        self.repair_button = self.button("Repair interrupted update", lambda: self.maintenance_job("repair"))
+        self.restart_button = self.button("Restart now", self.restart)
+        self.reset_button = self.button("Factory reset…", self.confirm_reset)
+        self.cancel_button = self.button("Cancel scheduled reset", lambda: self.maintenance_job("cancel-reset"))
+        self.button("Close", self.close)
+        self.column.addStretch()
+        self.last_result = None
+        self.update_recovery()
+        self.check_button.setFocus()
+
+    def update_recovery(self):
+        if self.page != "recovery" or self.jobs is not None:
+            return
+        profile = maintenance.PROFILE
+        if not profile.is_symlink():
+            self.status.setText("The NixOS system profile is unavailable.")
+            return
+        selected = maintenance.selected()
+        booted = maintenance.BOOTED
+        pending = profile.resolve() != booted.resolve()
+        target = maintenance.rollback_target()
+        offer = maintenance.read("offer")
+        reset = maintenance.RESET.exists()
+        interrupted = (maintenance.STATE / "transaction").exists()
+        busy = maintenance.busy()
+        blocked = busy or interrupted
+        self.version.setText(f"Running {maintenance.revision(booted)[:10]}  ·  Next boot: generation {selected}")
+        self.repair_button.setVisible(interrupted and not busy)
+        self.check_button.setEnabled(not (blocked or pending or reset))
+        self.install_button.setVisible(bool(offer) and not (pending or reset))
+        self.install_button.setText(f"Install {(offer or '')[:10]}")
+        self.install_button.setEnabled(not blocked)
+        restore = "Restore running" if pending else "Restore previous"
+        self.rollback_button.setText(f"{restore} generation {target}" if target else "No previous generation")
+        self.rollback_button.setEnabled(bool(target) and not (blocked or reset))
+        self.restart_button.setVisible(pending or reset)
+        self.restart_button.setEnabled(not blocked)
+        self.reset_button.setVisible(not reset)
+        self.reset_button.setEnabled(not (blocked or pending))
+        self.cancel_button.setVisible(reset)
+        self.cancel_button.setEnabled(not busy)
+        result = maintenance.last_result()
+        if busy:
+            self.last_result = None
+            self.status.setText("Maintenance is running. You can close this screen.")
+        elif self.last_result != result:
+            self.last_result = result
+            self.status.setText(result)
+
+    def maintenance_job(self, action):
+        if self.page != "recovery":
+            self.recovery()
+        self.last_result = None
+        self.run("systemctl", ["start", "cinephage-" + action + ".service"],
+                 "Working… You can close this window and come back.", self.update_recovery)
+
+    def restart(self):
+        self.run("systemctl", ["reboot"], "Restarting…", self.close)
+
+    def confirm_reset(self):
+        self.screen("confirm-reset", "Erase this box’s user data?",
+                    "The next restart clears streaming logins, downloads, user apps, Wi-Fi, SSH keys and paired devices. First-time setup will open again.")
+        self.button("Keep my data", self.recovery).setFocus()
+        self.button("Schedule factory reset", lambda: self.maintenance_job("reset"))
+        self.column.addStretch()
+
     def discover(self, app_id):
         args = ["--application", "appstream://" + app_id] if app_id else []
         self.run("flatpak", ["remote-add", "--user", "--if-not-exists", "flathub",
@@ -246,7 +325,9 @@ class Room(QWidget):
     def back(self):
         if self.jobs is not None:
             return
-        if self.page == "packages":
+        if self.page == "confirm-reset":
+            self.recovery()
+        elif self.page == "packages":
             self.store()
         elif self.page == "services" and self.mode != "services":
             self.network()
@@ -290,7 +371,7 @@ def main():
     if mode == "first-run" and (paths.config.parent / "cinephage/setup-complete").exists():
         return 0
     app = QApplication(sys.argv[:1])
-    if mode != "store" and not paths.portal.is_file():
+    if mode not in ("store", "recovery") and not paths.portal.is_file():
         initialize(paths, SOURCE, ICON_ROOT)
     window = Room(mode, paths)
     app.installEventFilter(window)

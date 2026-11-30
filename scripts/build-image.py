@@ -4,6 +4,7 @@
 import argparse
 from getpass import GetPassWarning
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -43,27 +44,39 @@ def build_image(output, profiles, include_keys=False):
         source = Path(scratch) / "source"
         result = Path(scratch) / "result"
         host_files = ["default.nix", "image.nix"]
-        if include_keys:
-            host_files.append("authorized-keys")
         for relative in ("flake.nix", "flake.lock", *(HOST / name for name in host_files)):
             target = source / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / relative, target)
         for name in ("files", "modules", "tests"):
             shutil.copytree(ROOT / name, source / name, ignore=shutil.ignore_patterns("*.img", "__pycache__"))
+        if shutil.which("git"):
+            status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],
+                                    cwd=ROOT, capture_output=True)
+            if (status.returncode == 0 and not status.stdout.strip()
+                    and not subprocess.check_output(["git", "rev-parse", "--show-prefix"], cwd=ROOT).strip()):
+                commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+                if re.fullmatch(r"[0-9a-f]{40}", commit):
+                    (source / ".cinephage-revision").write_text(commit)
         subprocess.run(
             ["nix", "--extra-experimental-features", "nix-command flakes", "build",
              "--out-link", result, f"path:{source}#{IMAGE_TARGET}"],
             check=True,
         )
-        personalize_image(result / "cinephage.img", output, profiles)
+        personalize_image(result / "cinephage.img", output, profiles, include_keys)
 
-def personalize_image(base, output, profiles):
+def personalize_image(base, output, profiles, include_keys=False):
     with TemporaryDirectory(prefix=".cinephage-", dir=output.parent) as scratch:
         image = Path(scratch) / "cinephage.img"
         image.touch(mode=0o600)
         subprocess.run(["cp", "--reflink=auto", "--sparse=always", "--", base, image], check=True)
 
+        if include_keys:
+            subprocess.run(
+                ["guestfish", "--rw", "--format=raw", "-a", image, "-m", "/dev/sda2",
+                 "mkdir-p", "/var/lib/cinephage-keys", ":", "upload", ROOT / AUTHORIZED_KEYS,
+                 "/var/lib/cinephage-keys/cinephage", ":", "chmod", "0644",
+                 "/var/lib/cinephage-keys/cinephage", ":", "sync"], check=True)
         if profiles:
             install_profiles(image, profiles)
         subprocess.run(["mv", "--no-clobber", "--no-target-directory", "--", image, output], check=True)
@@ -95,8 +108,8 @@ def main():
         if args.personalize:
             confirm_ssh_keys()
             profiles = read_wifi_profiles()
-        if profiles and not shutil.which("guestfish"):
-            parser.error("Adding Wi-Fi profiles requires guestfish on the build machine.")
+        if args.personalize and not shutil.which("guestfish"):
+            parser.error("Personalizing this image requires guestfish on the build machine.")
         build_image(output, profiles, args.personalize)
     except (EOFError, KeyboardInterrupt, GetPassWarning):
         print("\nBuild cancelled. Use a terminal with hidden password input.", file=sys.stderr)

@@ -3,7 +3,7 @@
 
   inputs.nixpkgs.url = "tarball+https://releases.nixos.org/nixos/unstable/nixos-26.11pre1124497.0bb8272318b4/nixexprs.tar.xz?rev=0bb8272318b4ca41bf0edc6224df3e3e3046b70d&lastModified=1795085501";
 
-  outputs = { nixpkgs, ... }:
+  outputs = { self, nixpkgs, ... }:
     let
       inherit (nixpkgs) lib;
       system = "x86_64-linux";
@@ -30,10 +30,16 @@
         } ];
       };
       nixosConfigurations.cinephage-image = lib.nixosSystem {
-        modules = modules ++ [ appliance ./hosts/cinephage/image.nix ];
+        modules = modules ++ [ appliance ./hosts/cinephage/image.nix ./modules/recovery.nix {
+          environment.etc."cinephage/revision".text = self.rev or (
+            if builtins.pathExists ./.cinephage-revision
+            then builtins.readFile ./.cinephage-revision else "local"
+          );
+        } ];
       };
-      checks.${system}.tv-session = import ./tests/tv-session.nix {
-        inherit pkgs modules;
+      checks.${system} = {
+        recovery = import ./tests/recovery.nix { inherit pkgs; };
+        tv-session = import ./tests/tv-session.nix { inherit pkgs modules; };
       };
     };
 }
