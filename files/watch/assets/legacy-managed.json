@@ -1,0 +1,79 @@
+[
+  {
+    "name": "BingeBox",
+    "key": "bingebox",
+    "url": "https://bingebox.ac",
+    "desktop": "bingebox.desktop",
+    "sha256": "a09f39aaf7391d226ae84dff04d91e7b13f2bae541e7dc3a5549231e3e3af1b4"
+  },
+  {
+    "name": "P-Stream Fork",
+    "key": "pstream",
+    "url": "https://pstream.cfd",
+    "desktop": "pstream.desktop",
+    "sha256": "da1edc8160195368384b6de92fe9e79a9b845ce07956e063855797e32aef3dcc"
+  },
+  {
+    "name": "Aether",
+    "key": "aether",
+    "url": "https://aether.ist",
+    "desktop": "aether.desktop",
+    "sha256": "f12bd2f13185098a8c3fd08f7cf8f5cc953446959bca39743c63aeaa43a48ca7"
+  },
+  {
+    "name": "StreamWatch",
+    "key": "streamwatch",
+    "url": "https://streamwatch.online",
+    "desktop": "streamwatch.desktop",
+    "sha256": "e76f3ed816acf1fea2b3b2b373bca9cae7fc3a2dec42fb34e42fc273768874cc"
+  },
+  {
+    "name": "7Movies",
+    "key": "7movies",
+    "url": "https://7movies.ac",
+    "desktop": "7movies.desktop",
+    "sha256": "70d0326c1a1056f4642e6a96075745361c75ab95ab44c0dbc7b8a6195cdae072"
+  },
+  {
+    "name": "ShuttleTV",
+    "key": "shuttletv",
+    "url": "https://shuttletv.su",
+    "desktop": "shuttletv.desktop",
+    "sha256": "c06b7f089d2ce6211d4274f6e84a3c25618b505bed1159a1c7e418e9dab9be5c"
+  },
+  {
+    "name": "ShuttleTV 2",
+    "key": "shuttletv2",
+    "url": "https://shuttletv.pk",
+    "desktop": "shuttletv2.desktop",
+    "sha256": "fd7dcacf50658b32a844eedb982fccaf90123e66126d94a1566a5baaa603849e"
+  },
+  {
+    "name": "ShuttleTV 3",
+    "key": "shuttletv3",
+    "url": "https://shuttletv.me",
+    "desktop": "shuttletv3.desktop",
+    "sha256": "5a020856fe86b4f7a389dc1eafa942710a80f9d8ded5f8aa756c198578cbb39d"
+  },
+  {
+    "name": "Fly Stream",
+    "key": "flystream",
+    "url": "https://flystream.net",
+    "desktop": "flystream.desktop",
+    "sha256": "4ca8e14d0f1f409a01acbcd55b0025c58dad33bbdbf1eb28f083113021b14347"
+  },
+  {
+    "name": "Rive",
+    "key": "rive",
+    "url": "https://www.rivestream.app",
+    "desktop": "rive.desktop",
+    "sha256": "d7677a324468331fe9fcca239be23e06b4fb4f4fb003d821944cdac2094a031b"
+  },
+  {
+    "name": "Cinecat",
+    "key": "cinecat",
+    "url": "https://cinecat.eu",
+    "desktop": "cinecat.desktop",
+    "sha256": "2276cd4c8f0530937e1e00adae92092fd1ba783e03504ba52a6818c90ae6eda4"
+  }
+]

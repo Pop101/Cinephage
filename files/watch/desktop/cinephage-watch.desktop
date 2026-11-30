@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Watch
+Comment=All your video services
+Exec=/home/cinephage/.local/bin/cinephage-browser file:///home/cinephage/.local/share/cinephage/watch.html
+Icon=video-television
+Terminal=false
+StartupNotify=false
+Categories=AudioVideo;TV;

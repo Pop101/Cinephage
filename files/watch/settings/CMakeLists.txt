@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.20)
+project(cinephage-fmhy-settings LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+find_package(ECM REQUIRED NO_MODULE)
+list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick)
+set(QT_MAJOR_VERSION 6)
+include(KDEInstallDirs6)
+find_package(KF6 REQUIRED COMPONENTS CoreAddons KCMUtils)
+add_library(kcm_mediacenter_cinephage_fmhy MODULE fmhy_kcm.cpp resources.qrc)
+set_target_properties(kcm_mediacenter_cinephage_fmhy PROPERTIES PREFIX "")
+target_link_libraries(kcm_mediacenter_cinephage_fmhy PRIVATE
+  Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick KF6::CoreAddons KF6::KCMUtilsQuick)
+install(TARGETS kcm_mediacenter_cinephage_fmhy
+  DESTINATION "${KDE_INSTALL_PLUGINDIR}/plasma/kcms/systemsettings")

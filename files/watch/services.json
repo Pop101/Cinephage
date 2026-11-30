@@ -1,0 +1,109 @@
+[
+  {
+    "id": "tubi",
+    "name": "Tubi",
+    "url": "https://tubitv.com",
+    "description": "Free television and movies",
+    "watch": true
+  },
+  {
+    "id": "netflix",
+    "name": "Netflix",
+    "url": "https://www.netflix.com/browse",
+    "description": "Movies and series",
+    "watch": true
+  },
+  {
+    "id": "plex",
+    "name": "Plex",
+    "url": "https://app.plex.tv",
+    "description": "Your Plex library",
+    "watch": true
+  },
+  {
+    "id": "hulu",
+    "name": "Hulu",
+    "url": "https://www.hulu.com/welcome",
+    "description": "Television and movies",
+    "watch": true
+  },
+  {
+    "id": "philo",
+    "name": "Philo",
+    "url": "https://www.philo.com",
+    "description": "Live television",
+    "watch": true
+  },
+  {
+    "id": "starz",
+    "name": "STARZ",
+    "url": "https://www.starz.com",
+    "description": "Movies and series",
+    "watch": true
+  },
+  {
+    "id": "youtube",
+    "name": "YouTube",
+    "url": "https://www.youtube.com",
+    "description": "Video",
+    "watch": true
+  },
+  {
+    "id": "0xdb",
+    "name": "0xDB",
+    "url": "https://0xdb.org",
+    "description": "Rare cinema",
+    "watch": true
+  },
+  {
+    "id": "letterboxd",
+    "name": "Letterboxd",
+    "url": "https://letterboxd.com",
+    "description": "Film reviews and watchlists",
+    "watch": true
+  },
+  {
+    "id": "lecinemaclub",
+    "name": "Le Cinéma Club",
+    "url": "https://www.lecinemaclub.com",
+    "description": "Independent cinema",
+    "watch": true
+  },
+  {
+    "id": "lightcone",
+    "name": "LightCone",
+    "url": "https://lightcone.org/en",
+    "description": "Experimental cinema",
+    "watch": true
+  },
+  {
+    "id": "zero1cine",
+    "name": "Zero1Cine",
+    "url": "https://zero1cine.com",
+    "description": "AI-generated cinema",
+    "watch": true
+  },
+  {
+    "id": "streamsports",
+    "name": "StreamSports",
+    "url": "https://streamsports99.ru/live-tv",
+    "description": "Live sports",
+    "watch": true
+  },
+  {
+    "id": "ytmusic",
+    "name": "YouTube Music",
+    "categories": ["Audio", "Music"],
+    "url": "https://music.youtube.com",
+    "description": "YouTube Music - web app",
+    "watch": false
+  },
+  {
+    "id": "spotify",
+    "name": "Spotify",
+    "categories": ["Audio", "Music"],
+    "url": "https://open.spotify.com",
+    "description": "Spotify - web app",
+    "watch": false
+  }
+]

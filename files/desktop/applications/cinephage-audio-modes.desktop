@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Audio Modes
+Comment=Select Off, Night Listening, or Pure Music
+Exec=cinephage-subtitles audio
+Icon=audio-volume-medium
+Terminal=false
+StartupNotify=false
+Categories=Settings;AudioVideo;Audio;
+Keywords=audio;effects;mode;night;music;off;

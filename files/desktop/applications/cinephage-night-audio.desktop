@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Toggle Night Listening
+Comment=Switch between Night Listening and Pure Music
+Exec=cinephage-night-audio toggle
+Icon=weather-clear-night
+NoDisplay=true
+Terminal=false
+StartupNotify=false

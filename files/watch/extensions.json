@@ -1,0 +1,26 @@
+{
+  "{b86e4813-687a-43e6-ab65-0bde4ab75758}": {
+    "url": "https://addons.mozilla.org/firefox/downloads/file/4838011/localcdn_fork_of_decentraleyes-2.6.85.xpi",
+    "sha256": "628fcad19950ca5a3005e3e9b54de73842cf9bf87a5c3b543452b10c1647fa60"
+  },
+  "betterlyrics@boidu.dev": {
+    "url": "https://addons.mozilla.org/firefox/downloads/file/5060914/better_lyrics-2.4.1.xpi",
+    "sha256": "bd3d18d6d416919e06339d1c128a997be19d2eb1da6cc1ba13623c2e9ae62eb4"
+  },
+  "better-lyrics-shaders@boidu.dev": {
+    "url": "https://addons.mozilla.org/firefox/downloads/file/5070116/better_lyrics_shaders-1.5.0.xpi",
+    "sha256": "f8fa635fefaa42ab5398eead278140ed283fc74405baed265130a39b0f0eb546"
+  },
+  "uBlock0@raymondhill.net": {
+    "url": "https://addons.mozilla.org/firefox/downloads/file/5034826/ublock_origin-1.75.0.xpi",
+    "sha256": "5b74415860456370644bd80f16125e865b0e6c356bb5dfcfb84069967eaa5287"
+  },
+  "{fa13934b-65d0-4632-b49e-5e4f6cba9168}": {
+    "url": "https://addons.mozilla.org/firefox/downloads/file/4175578/opensubtitles-6.3.8.xpi",
+    "sha256": "495c376086c802ab04bb1824ecc1c1131b9d179ad0e81ceec0c575eb81888573"
+  },
+  "sponsorBlocker@ajay.app": {
+    "url": "https://addons.mozilla.org/firefox/downloads/file/4897574/sponsorblock-6.1.7.xpi",
+    "sha256": "0d50e1632c6f15ee15a543e670e1c572974605a5c02622916e08e026803df83f"
+  }
+}

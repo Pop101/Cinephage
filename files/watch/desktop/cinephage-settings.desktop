@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Bigscreen settings
+Exec=/home/cinephage/.local/bin/cinephage-settings
+Icon=settings-configure
+Terminal=false
+StartupNotify=false
+Categories=Settings;DesktopSettings;

@@ -1,0 +1,853 @@
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/main.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/main.qml
+@@ -225,7 +225,12 @@
+
+         onMinimizeAllTasksRequested: tasksModel.minimizeAllTasks()
+         onSearchRequested: Plasmoid.openSearch()
++        onEditFavoritesRequested: favsManagerWindowView.showOverlay()
+         onSettingsRequested: Plasmoid.openSettings()
++    }
++
++    CaptionWindow {
++        menuOpen: homeOverlayWindow.visible
+     }
+
+     // Homescreen background - only loaded when wallpaperBlur setting is enabled
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/MainColumn.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/MainColumn.qml
+@@ -24,6 +24,7 @@
+
+     signal minimizeAllTasksRequested()
+     signal searchRequested()
++    signal editFavoritesRequested()
+     signal tasksRequested()
+     signal settingsRequested()
+
+@@ -131,6 +132,7 @@
+
+             ColumnActionsRow {
+                 id: actionsRow
++                onEditFavoritesRequested: root.editFavoritesRequested()
+                 onCloseRequested: root.closeRequested()
+                 onScreenshotRequested: root.screenshotRequested()
+
+@@ -186,9 +188,9 @@
+                 id: tasksButton
+                 Layout.fillWidth: true
+
+-                property Item downItem: visible ? tasksButton : controllerButton.downItem
++                property Item downItem: visible ? tasksButton : mediaControls.firstControl
+                 property Item upItem: visible ? tasksButton : searchButton
+-                KeyNavigation.down: controllerButton.downItem
++                KeyNavigation.down: mediaControls.firstControl
+                 KeyNavigation.up: searchButton
+
+                 visible: showTasksButton
+@@ -200,15 +202,25 @@
+                 }
+             }
+
++            MediaControls {
++                id: mediaControls
++                Layout.fillWidth: true
++                Layout.topMargin: 14
++                Layout.bottomMargin: 10
++                previousItem: tasksButton.upItem
++                nextItem: controllerButton.downItem
++                onCloseRequested: root.closeRequested()
++            }
++
+             Item { Layout.fillHeight: true }
+
+             Bigscreen.SwitchDelegate {
+                 id: controllerButton
+                 Layout.fillWidth: true
+
+-                property Item downItem: visible ? controllerButton : keyboardButton
+-                property Item upItem: visible ? controllerButton : tasksButton.upItem
+-                KeyNavigation.up: tasksButton.upItem
++                property Item downItem: visible ? controllerButton : keyboardButton.downItem
++                property Item upItem: visible ? controllerButton : mediaControls.lastControl
++                KeyNavigation.up: mediaControls.lastControl
+                 KeyNavigation.down: keyboardButton.downItem
+
+                 visible: ControllerHandler.ControllerHandlerStatus.sdlControllerConnected
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/HomeOverlayWindow.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/HomeOverlayWindow.qml
+@@ -21,12 +21,16 @@
+     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight | LayerShell.Window.AnchorBottom
+     LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+     LayerShell.Window.exclusionZone: -1
++    LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
++    LayerShell.Window.activateOnShow: true
+
+     signal minimizeAllTasksRequested()
+     signal searchRequested()
++    signal editFavoritesRequested()
+     signal settingsRequested()
+
+     property bool _pendingScreenshot: false
++    property bool _pendingFavorites: false
+
+     Kirigami.Theme.inherit: false
+     Kirigami.Theme.colorSet: Kirigami.Theme.View
+@@ -53,6 +57,10 @@
+             sidebar.open()
+         } else {
+             tasksView.visible = false;
++            if (_pendingFavorites) {
++                _pendingFavorites = false;
++                editFavoritesRequested();
++            }
+             if (_pendingScreenshot) {
+                 _pendingScreenshot = false;
+                 screenshotTimer.start();
+@@ -126,6 +134,11 @@
+                     window.searchRequested();
+                     window.hideOverlay();
+                 }
++                onEditFavoritesRequested: {
++                    // Release the sidebar's overlay layer before opening the favorites editor.
++                    window._pendingFavorites = true;
++                    window.hideOverlay();
++                }
+                 onTasksRequested: {
+                     tasksView.open();
+                     tasksView.forceActiveFocus();
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/HomeOverlaySidebar.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/HomeOverlaySidebar.qml
+@@ -14,6 +14,7 @@
+
+     dim: true
+     modal: true
++    closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutside
+
+     Kirigami.Theme.inherit: false
+     Kirigami.Theme.colorSet: Kirigami.Theme.View
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/HomeScreen.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/HomeScreen.qml
+@@ -19,44 +19,42 @@
+ Item {
+     id: root
+
+-    readonly property real leftMargin: Kirigami.Units.gridUnit * 4
++    Rectangle {
++        anchors.fill: parent
++        z: -1
++        color: "#101212"
++    }
++
++    readonly property real leftMargin: Math.round(Math.max(24, width * 0.05))
+     readonly property real rightMargin: leftMargin
+
+     // Whether to blur the wallpaper background
+-    readonly property bool blurBackground: launcher.scrolledDown || root.Window.activeFocusItem === null
++    readonly property bool blurBackground: launcher.scrolledDown || !root.Window.active
+     readonly property bool darkenBackground: launcher.scrolledDown
+
+-    property real zoomScale: 1
+-
+-    transform: Scale {
+-        origin.x: root.width / 2;
+-        origin.y: root.height / 2;
+-        xScale: root.zoomScale
+-        yScale: root.zoomScale
+-    }
+-
++    // An active desktop can start with no focused QML item. Focus the launcher on activation.
+     states: [
+         State {
+             name: "focused"
+-            when: root.Window.activeFocusItem !== null
++            when: root.Window.active
+
+             PropertyChanges {
+                 target: root
+                 opacity: 1
+-                zoomScale: 1
+             }
+             StateChangeScript {
+-                script: launcher.forceActiveFocus()
++                script: Qt.callLater(function() {
++                    if (root.Window.active) launcher.forceActiveFocus();
++                })
+             }
+         },
+         State {
+             name: "unfocused"
+-            when: root.Window.activeFocusItem === null
++            when: !root.Window.active
+
+             PropertyChanges {
+                 target: root
+                 opacity: 0
+-                zoomScale: 1.1
+             }
+             StateChangeScript {
+                 // HACK: Kill xwaylandvideobridge if running - it interferes with bigscreen's focus
+@@ -68,14 +66,11 @@
+     transitions: [
+         Transition {
+             to: "focused"
+-            ParallelAnimation {
+-                OpacityAnimator { duration: 300 }
+-                NumberAnimation { target: root; property: 'zoomScale'; duration: 600; easing.type: Easing.OutExpo }
+-            }
++            OpacityAnimator { duration: Kirigami.Units.shortDuration }
+         }
+     ]
+
+-    HomeHeader {
++    Kirigami.Heading {
+         id: header
+         anchors {
+             top: parent.top
+@@ -84,13 +79,25 @@
+             leftMargin: root.leftMargin
+-            rightMargin: root.rightMargin
++            rightMargin: root.rightMargin + localAddress.width + Kirigami.Units.largeSpacing
+         }
+-
+-        // Short screens don't have room for the large clock above the first row
+-        readonly property bool forceShrunk: (root.height < Kirigami.Units.gridUnit * 40) || (root.width < Kirigami.Units.gridUnit * 50)
+-        state: (launcher.scrolledDown || forceShrunk) ? "shrunk" : "large"
+-
+-        KeyNavigation.down: launcher
+-        KeyNavigation.tab: launcher
++        text: "Cinephage"
++        textFormat: Text.PlainText
++        height: Math.max(implicitHeight, Math.min(root.height * 0.17, 172))
++        verticalAlignment: Text.AlignVCenter
++        font.family: "Inter"
++        font.pixelSize: Math.round(Math.max(34, Math.min(root.width * 0.044, 74)))
++        font.weight: Font.Bold
++        color: "#f5f6f2"
++        elide: Text.ElideRight
++        maximumLineCount: 1
+     }
++
++    LocalAddress {
++        id: localAddress
++        anchors.right: parent.right
++        anchors.rightMargin: root.rightMargin
++        anchors.verticalCenter: header.verticalCenter
++        width: Math.min(implicitWidth, root.width * 0.38)
++        font.pixelSize: Math.round(Math.max(16, Math.min(root.width * 0.016, 28)))
++    }
+
+     // Application rows
+@@ -98,18 +105,13 @@
+         id: launcher
+         anchors {
+             fill: parent
+-            topMargin: header.shrunkHeight
++            topMargin: header.height
++            bottomMargin: root.leftMargin / 2
+         }
+
+         leftMargin: root.leftMargin
+         rightMargin: root.rightMargin
+-        startY: {
+-            const minY = header.forceShrunk ? header.shrunkHeight : header.largeHeight;
+-            const desiredY = parent.height / 2;
+-            return Math.round(Math.max(minY, desiredY) - header.shrunkHeight);
+-        }
+-
+-        KeyNavigation.backtab: header
+-        KeyNavigation.up: header
++        startY: 0
++        clip: true
+     }
+ }
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
+@@ -16,6 +16,7 @@
+ import org.kde.kitemmodels as KItemModels
+
+ import "delegates" as Delegates
++import "AppCategories.js" as AppCategories
+ import org.kde.bigscreen as Bigscreen
+ import org.kde.private.biglauncher 1.0
+ import org.kde.plasma.private.kicker 0.1 as Kicker
+@@ -32,7 +33,7 @@
+     signal optionsRequested(var app, Item mover)
+
+     // Whether the view has scrolled down at least one row
+-    readonly property bool scrolledDown: launcherHomeColumn.currentSection && launcherHomeColumn.currentSection !== favAppsView.currentViewDownwards
++    readonly property bool scrolledDown: launcherHomeColumn.currentSection && launcherHomeColumn.currentSection !== visibleSections[0]
+
+     function requestOptions(storageId: string, name: string, iconName: string, description: string, mover: Item) {
+         if (!storageId) {
+@@ -55,17 +56,44 @@
+         root.activateAppView();
+     }
+
++    // Repeater inserts its rows, in order, as siblings of the favorites and recent rows.
++    readonly property var visibleSections: {
++        const rows = [];
++        for (const child of launcherHomeColumn.children) {
++            if (child instanceof DelegateListView && child.visible) rows.push(child);
++        }
++        return rows;
++    }
++
++    function adjacentSection(section: Item, step: int): Item {
++        const index = visibleSections.indexOf(section);
++        if (index < 0) return null;
++        return visibleSections[index + step] ?? (step < 0 ? root.navigationUp : null);
++    }
++
+     function activateAppView() {
+-        favAppsView.currentViewDownwards?.forceActiveFocus();
+-    }
+-
+-    // Rows above the focused row fade out, rows below are dimmed
++        visibleSections[0]?.forceActiveFocus();
++    }
++
++    onVisibleSectionsChanged: {
++        const current = launcherHomeColumn.currentSection;
++        if (current && visibleSections.includes(current)) return;
++        launcherHomeColumn.currentSection = visibleSections[0] ?? null;
++        // The service database may populate after the launcher has taken focus.
++        Qt.callLater(function() {
++            if (root.Window.active && root.parent?.activeFocus && !visibleSections.some(row => row.activeFocus)) {
++                activateAppView();
++            }
++        });
++    }
++
++    // Previous shelves scroll out of view. Keep the remaining labels legible.
+     function sectionOpacity(section: Item): real {
+         const current = launcherHomeColumn.currentSection;
+         if (!current || section === current) {
+             return 1;
+         }
+-        return section.y < current.y ? 0 : 0.5;
++        return section.y < current.y ? 0 : 1;
+     }
+
+     Component.onCompleted: activateAppView()
+@@ -123,7 +151,7 @@
+             right: parent.right
+         }
+         property Item currentSection
+-        readonly property Item firstSection: favAppsView.currentViewDownwards
++        readonly property Item firstSection: root.visibleSections[0] ?? null
+
+         y: root.startY
+         function intendedY() {
+@@ -132,7 +160,7 @@
+             } else if (firstSection == currentSection) {
+                 return startY;
+             }
+-            return Math.round(-currentSection.y + startY - currentSection.height / 2);
++            return Math.round(startY - currentSection.y);
+         }
+
+         onCurrentSectionChanged: {
+@@ -144,7 +172,7 @@
+
+         NumberAnimation on y {
+             id: yAnim
+-            duration: Kirigami.Units.veryLongDuration
++            duration: Kirigami.Units.longDuration
+             easing.type: Easing.OutCubic
+
+             // Set binding so that screen resizes affect Y
+@@ -153,15 +181,12 @@
+             }
+         }
+
+-        spacing: Kirigami.Units.largeSpacing * 3
++        spacing: Kirigami.Units.gridUnit * 2.5
+
+         DelegateListView {
+             id: favAppsView
+-            // Recursively get the next visible view
+-            property var currentViewUpwards: visible ? favAppsView : root.navigationUp
+-            property var currentViewDownwards: visible ? favAppsView : recentView.currentViewDownwards
+-
+-            title: i18n("Favorites")
++            cardAspectRatio: 0.58
++            title: i18n("Your space")
+             opacity: root.sectionOpacity(favAppsView)
+             Behavior on opacity { OpacityAnimator { duration: Kirigami.Units.longDuration } }
+             model: Plasmoid.favsListModel
+@@ -177,13 +202,11 @@
+             }
+
+             navigationUp: root.navigationUp
+-            navigationDown: recentView.currentViewDownwards
++            navigationDown: root.adjacentSection(favAppsView, 1)
+         }
+
+         DelegateListView {
+             id: recentView
+-            property var currentViewUpwards: visible ? recentView : favAppsView.currentViewUpwards
+-            property var currentViewDownwards: visible ? recentView : appsView.currentViewDownwards
+             readonly property int favoriteIdRole: Qt.UserRole + 3
+
+             function sourceIndex(row) {
+@@ -207,7 +230,7 @@
+
+             visible: Plasmoid.configuration.showRecent && count > 0
+             currentIndex: 0
+-            focus: visible && (favAppsView.currentViewUpwards === root.navigationUp)
++            focus: visible && root.visibleSections[0] === recentView
+             onActiveFocusChanged: if (activeFocus)
+                 launcherHomeColumn.currentSection = recentView
+
+@@ -225,75 +248,52 @@
+                 onLongClick: root.requestOptions(applicationStorageId, text, "", subtitle, null)
+             }
+
+-            navigationUp: favAppsView.currentViewUpwards
+-            navigationDown: appsView.currentViewDownwards
+-        }
+-
+-        DelegateListView {
+-            id: appsView
+-            property var currentViewUpwards: visible ? appsView : recentView.currentViewUpwards
+-            property var currentViewDownwards: visible ? appsView : gamesView.currentViewDownwards
+-
+-            title: i18n("Applications")
+-            opacity: root.sectionOpacity(appsView)
+-            Behavior on opacity { OpacityAnimator { duration: Kirigami.Units.longDuration } }
+-            visible: Plasmoid.configuration.showApplications && count > 0
+-            enabled: count > 0
+-            model: KItemModels.KSortFilterProxyModel {
+-                sourceModel: Plasmoid.applicationListModel
+-                filterRoleName: "ApplicationCategoriesRole"
+-                filterRowCallback: function (source_row, source_parent) {
+-                    var cats = sourceModel.data(sourceModel.index(source_row, 0, source_parent), ApplicationListModel.ApplicationCategoriesRole);
+-                    return cats.indexOf("Game") === -1;
+-                }
+-            }
+-
+-            currentIndex: 0
+-            focus: visible && (recentView.currentViewUpwards === root.navigationUp)
+-            onActiveFocusChanged: if (activeFocus)
+-                launcherHomeColumn.currentSection = appsView
+-            delegate: Delegates.AppDelegate {
+-                property var modelData: typeof model !== "undefined" ? model : null
+-                running: root.isRunning(applicationStorageId)
+-                onLongClick: root.requestOptions(applicationStorageId, text, icon.name, subtitle, null)
+-            }
+-
+-            navigationUp: recentView.currentViewUpwards
+-            navigationDown: gamesView.currentViewDownwards
+-        }
+-
+-        DelegateListView {
+-            id: gamesView
+-            property var currentViewUpwards: visible ? gamesView : appsView.currentViewUpwards
+-            property var currentViewDownwards: visible ? gamesView : null
+-
+-            title: i18n("Games")
+-            opacity: root.sectionOpacity(gamesView)
+-            Behavior on opacity { OpacityAnimator { duration: Kirigami.Units.longDuration } }
+-            columnOffset: -1
+-            cardAspectRatio: 215 / 460 // Wider cards for games
+-            visible: Plasmoid.configuration.showGames && count > 0
+-            enabled: count > 0
+-            model: KItemModels.KSortFilterProxyModel {
+-                sourceModel: Plasmoid.applicationListModel
+-                filterRoleName: "ApplicationCategoriesRole"
+-                filterRowCallback: function (source_row, source_parent) {
+-                    return sourceModel.data(sourceModel.index(source_row, 0, source_parent), ApplicationListModel.ApplicationCategoriesRole).indexOf("Game") !== -1;
+-                }
+-            }
+-
+-            currentIndex: 0
+-            focus: visible && (appsView.currentViewUpwards === root.navigationUp)
+-            onActiveFocusChanged: if (activeFocus)
+-                launcherHomeColumn.currentSection = gamesView
+-            delegate: Delegates.AppDelegate {
+-                property var modelData: typeof model !== "undefined" ? model : null
+-                running: root.isRunning(applicationStorageId)
+-                onLongClick: root.requestOptions(applicationStorageId, text, icon.name, subtitle, null)
+-            }
+-
+-            navigationUp: appsView.currentViewUpwards
+-            navigationDown: null
++            navigationUp: root.adjacentSection(recentView, -1)
++            navigationDown: root.adjacentSection(recentView, 1)
++        }
++
++        Repeater {
++            model: [
++                { key: "watch", title: i18n("Watch") },
++                { key: "music", title: i18n("Music") },
++                { key: "applications", title: i18n("Applications") },
++                { key: "games", title: i18n("Games") },
++                { key: "other", title: i18n("Other") }
++            ]
++
++            delegate: DelegateListView {
++                id: shelf
++                required property var modelData
++                readonly property string category: modelData.key
++                title: modelData.title
++                columnOffset: category === "games" ? -1 : 0
++                cardAspectRatio: category === "games" ? 215 / 460 : 0.37
++                visible: count > 0 && (category === "games" ? Plasmoid.configuration.showGames : Plasmoid.configuration.showApplications)
++                opacity: root.sectionOpacity(shelf)
++                Behavior on opacity { OpacityAnimator { duration: Kirigami.Units.longDuration } }
++                model: KItemModels.KSortFilterProxyModel {
++                    sourceModel: Plasmoid.applicationListModel
++                    filterRoleName: "ApplicationCategoriesRole"
++                    filterRowCallback: function(sourceRow, sourceParent) {
++                        const index = sourceModel.index(sourceRow, 0, sourceParent);
++                        const categories = sourceModel.data(index, ApplicationListModel.ApplicationCategoriesRole);
++                        return AppCategories.categoryFor(categories) === shelf.category;
++                    }
++                }
++
++                currentIndex: 0
++                focus: visible && root.visibleSections[0] === shelf
++                onActiveFocusChanged: if (activeFocus) launcherHomeColumn.currentSection = shelf
++
++                delegate: Delegates.AppDelegate {
++                    property var modelData: typeof model !== "undefined" ? model : null
++                    running: root.isRunning(applicationStorageId)
++                    onLongClick: root.requestOptions(applicationStorageId, text, icon.name, subtitle, null)
++                }
++
++                navigationUp: root.adjacentSection(shelf, -1)
++                navigationDown: root.adjacentSection(shelf, 1)
++            }
+         }
+     }
+ }
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/config/main.xml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/config/main.xml
+@@ -12,13 +12,13 @@
+
+ <group name="General">
+     <entry name="coloredTiles" type="Bool">
+-        <default>true</default>
++        <default>false</default>
+     </entry>
+     <entry name="wallpaperBlur" type="Bool">
+         <default>false</default>
+     </entry>
+     <entry name="showRecent" type="Bool">
+-        <default>true</default>
++        <default>false</default>
+     </entry>
+     <entry name="showApplications" type="Bool">
+         <default>true</default>
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/DelegateListView.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/DelegateListView.qml
+@@ -27,33 +27,14 @@
+     property bool titleVisible: true
+
+     Layout.fillWidth: true
+-    implicitHeight: view.implicitHeight + header.implicitHeight
++    readonly property int headerGap: Kirigami.Units.largeSpacing * 2
++    implicitHeight: header.implicitHeight + headerGap + view.implicitHeight
+
+     // Proportionally increase or decrease the # of columns
+     property real columnOffset: 0
+
+-    property real cardAspectRatio: 0.625
+-
+-    property real columns: {
+-        if (view.Window && view.Window.window) {
+-            var v = 5.5;
+-            switch (true) {
+-                case (view.Window.window.width <= 1280 && view.Window.window.width > 1024):
+-                    v = 4.5;
+-                    break;
+-                case (view.Window.window.width <= 1024 && view.Window.window.width > 800):
+-                    v = 3.5;
+-                    break;
+-                case (view.Window.window.width <= 800):
+-                    v = 2.5;
+-                    break;
+-            }
+-            return Math.max(1.5, v + columnOffset);
+-        } else {
+-            return 0; // or any default value you prefer
+-        }
+-    }
+-
++    property real cardAspectRatio: 0.37
++    readonly property real columns: Math.max(1, Math.min(6, Math.floor(width / 242) + 0.35) + columnOffset)
+
+     property alias cellWidth: view.cellWidth
+     property alias cellHeight: view.cellHeight
+@@ -79,9 +60,10 @@
+             top: parent.top
+         }
+         text: title
+-        font.pixelSize: 30
+-        font.weight: Font.Light
+-        color: 'white'
++        font.family: "Inter"
++        font.pixelSize: Math.round(Math.max(24, Math.min(root.width * 0.023, 38)))
++        font.weight: Font.DemiBold
++        color: "#f5f6f2"
+         visible: root.titleVisible
+     }
+
+@@ -91,19 +73,20 @@
+         anchors {
+             left: parent.left
+             right: parent.right
+-            top: header.baseline
++            top: header.bottom
+             bottom: parent.bottom
+-            topMargin: Kirigami.Units.largeSpacing * 2
++            topMargin: root.headerGap
+         }
+
+-        // The title and subtitle go underneath the card
++        // Titles sit inside the card; the remainder is the gap between columns.
+         readonly property int cellWidth: Math.round(root.width / columns)
+         readonly property int cardWidth: cellWidth - Kirigami.Units.gridUnit
+         readonly property int cardHeight: Math.round(cardWidth * root.cardAspectRatio)
+-        readonly property int cellHeight: cardHeight + Kirigami.Units.gridUnit * 3 + Kirigami.Units.largeSpacing
++        readonly property int cellHeight: cardHeight
+
+         implicitHeight: cellHeight
+
++        clip: true
+         keyNavigationEnabled: true
+         reuseItems: true
+         focus: true
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/delegates/IconDelegate.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/delegates/IconDelegate.qml
+@@ -31,6 +31,9 @@
+     // The row in the view, or -1 when the card isn't a view delegate (such as a trailing card)
+     readonly property int modelIndex: typeof index !== "undefined" ? index : -1
+
++    property bool isShortcut: false
++    property string shortcutId
++
+     property bool forceCurrent: false // force "current" visual state
+     readonly property bool isCurrent: (listView && modelIndex >= 0 && listView.currentIndex == modelIndex && activeFocus) || forceCurrent
+
+@@ -55,8 +58,10 @@
+
+     readonly property int longPressDuration: Qt.styleHints.mousePressAndHoldInterval
+
+-    // TODO: use to tint background?
+-    readonly property color tileColor: imagePalette.useColors ? imagePalette.dominant : Kirigami.Theme.highlightColor
++    readonly property color tileColor: imagePalette.useColors
++        ? Kirigami.ColorUtils.tintWithAlpha("#1c201e", imagePalette.dominant, 0.22) : "#1c201e"
++
++    Accessible.description: running ? i18n("Running") : subtitle
+
+     implicitWidth: listView ? listView.cellWidth : 0
+     implicitHeight: listView ? listView.cellHeight : 0
+@@ -83,6 +88,7 @@
+
+     Kirigami.ImageColors {
+         id: imagePalette
++        source: delegate.useIconColors ? (delegate.iconImage || delegate.icon.name) : null
+         readonly property bool useColors: delegate.useIconColors && imagePalette.dominant.a > 0
+     }
+
+@@ -149,135 +155,7 @@
+
+     background: null
+
+-    contentItem: Item {
+-        id: content
+-
+-        // Background of card
+-        Kirigami.ShadowedImage {
+-            id: card
+-            x: Math.round((delegate.width - width) / 2)
+-            width: delegate.cardWidth
+-            height: delegate.cardHeight
+-
+-            radius: Kirigami.Units.cornerRadius * 2
+-
+-            source: delegate.artwork.length > 0 ? "file://" + delegate.artwork : ""
+-            fillMode: Image.PreserveAspectCrop
+-            asynchronous: true
+-            sourceSize.width: width * Screen.devicePixelRatio
+-            sourceSize.height: height * Screen.devicePixelRatio
+-
+-            color: {
+-                const base = Kirigami.Theme.backgroundColor;
+-                if (!imagePalette.useColors) {
+-                    return delegate.isCurrent ? Qt.lighter(base, 1.3) : base;
+-                }
+-                return Kirigami.ColorUtils.tintWithAlpha(base, imagePalette.dominant, delegate.isCurrent ? 0.85 : 0.3);
+-            }
+-            Behavior on color { ColorAnimation { duration: Kirigami.Units.longDuration } }
+-
+-            border.width: delegate.isCurrent ? 4 : 0
+-            border.color: Kirigami.Theme.highlightColor
+-
+-            shadow.size: delegate.lifted ? Kirigami.Units.gridUnit * 2.5 : (delegate.isCurrent ? Kirigami.Units.gridUnit * 1.5 : Kirigami.Units.largeSpacing)
+-            shadow.yOffset: delegate.lifted ? Kirigami.Units.gridUnit : (delegate.isCurrent ? Kirigami.Units.smallSpacing * 2 : Kirigami.Units.smallSpacing)
+-            shadow.color: Qt.rgba(0, 0, 0, 0.5)
+-
+-            scale: delegate.lifted ? 1.1 : (delegate.isCurrent ? 1.06 : 1.0)
+-            Behavior on scale { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+-
+-            transform: Translate {
+-                y: delegate.lifted ? -Kirigami.Units.gridUnit : 0
+-                Behavior on y { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+-            }
+-
+-            Kirigami.Icon {
+-                id: iconItem
+-                visible: card.status !== Image.Ready
+-                anchors.centerIn: parent
+-                width: Math.round(parent.height * 0.58)
+-                height: width
+-                source: delegate.iconImage || delegate.icon.name
+-
+-                onStatusChanged: {
+-                    if (status === Kirigami.Icon.Ready) {
+-                        imagePalette.source = iconItem.source;
+-                    }
+-                }
+-            }
+-
+-            // Long press animation
+-            Shape {
+-                id: holdIndicator
+-                anchors {
+-                    top: parent.top
+-                    right: parent.right
+-                    margins: Kirigami.Units.largeSpacing
+-                }
+-                width: Kirigami.Units.iconSizes.medium
+-                height: width
+-                // Only shown for the second half of the hold, so quick clicks don't flash it
+-                readonly property real progress: Math.max(0, delegate.pressedFactor - 0.5) * 2
+-                visible: progress > 0
+-                preferredRendererType: Shape.CurveRenderer
+-
+-                ShapePath {
+-                    strokeColor: Qt.rgba(0, 0, 0, 0.4)
+-                    strokeWidth: 4
+-                    fillColor: "transparent"
+-                    PathAngleArc {
+-                        centerX: holdIndicator.width / 2
+-                        centerY: holdIndicator.height / 2
+-                        radiusX: holdIndicator.width / 2 - 2
+-                        radiusY: radiusX
+-                        startAngle: 0
+-                        sweepAngle: 360
+-                    }
+-                }
+-                ShapePath {
+-                    strokeColor: Kirigami.Theme.highlightColor
+-                    strokeWidth: 4
+-                    fillColor: "transparent"
+-                    capStyle: ShapePath.RoundCap
+-                    PathAngleArc {
+-                        centerX: holdIndicator.width / 2
+-                        centerY: holdIndicator.height / 2
+-                        radiusX: holdIndicator.width / 2 - 2
+-                        radiusY: radiusX
+-                        startAngle: -90
+-                        sweepAngle: 360 * holdIndicator.progress
+-                    }
+-                }
+-            }
+-        }
+-
+-        ColumnLayout {
+-            id: labels
+-            property real focusOffset: delegate.isCurrent ? Kirigami.Units.smallSpacing * 2 : 0
+-            Behavior on focusOffset { NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+-
+-            x: card.x
+-            y: card.height + Kirigami.Units.largeSpacing + focusOffset
+-            width: card.width
+-            spacing: 0
+-
+-            QQC2.Label {
+-                Layout.fillWidth: true
+-                text: delegate.text
+-                color: Kirigami.Theme.textColor
+-                font.pixelSize: 18
+-                elide: Text.ElideRight
+-                maximumLineCount: 1
+-            }
+-            QQC2.Label {
+-                Layout.fillWidth: true
+-                visible: text.length > 0
+-                text: delegate.running ? i18n("Running") : delegate.subtitle
+-                color: Kirigami.Theme.disabledTextColor
+-                font.pixelSize: 14
+-                elide: Text.ElideRight
+-                maximumLineCount: 1
+-            }
+-        }
++    contentItem: HomeCard {
++        control: delegate
+     }
+ }
+--- a/look-and-feel/org.kde.plasma.bigscreen/contents/layouts/org.kde.plasma.bigscreen-layout.js
++++ b/look-and-feel/org.kde.plasma.bigscreen/contents/layouts/org.kde.plasma.bigscreen-layout.js
+@@ -8,11 +8,10 @@
+ var desktopsArray = desktopsForActivity(currentActivity());
+ for (var j = 0; j < desktopsArray.length; j++) {
+     var desk = desktopsArray[j];
+-    desk.wallpaperPlugin = "org.kde.slideshow";
++    desk.wallpaperPlugin = "org.kde.color";
+
+-    desk.currentConfigGroup = new Array("Wallpaper","org.kde.slideshow","General");
+-    desk.writeConfig("SlideInterval", 480);
+-    desk.writeConfig("SlidePaths", "/usr/share/wallpapers/");
++    desk.currentConfigGroup = new Array("Wallpaper","org.kde.color","General");
++    desk.writeConfig("Color", "16,18,18");
+
+    if (j == 0) {
+         // Add meta to home default shortcut
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/delegates/FavDelegate.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/delegates/FavDelegate.qml
+@@ -14,6 +14,8 @@
+
+ IconDelegate {
+     id: delegate
++    isShortcut: true
++    shortcutId: modelData ? modelData.ApplicationStorageIdRole : ""
+     useIconColors: Plasmoid.configuration.coloredTiles
+
+     icon.name: modelData.ApplicationIconRole
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/ColumnActionsRow.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/ColumnActionsRow.qml
+@@ -15,6 +15,7 @@
+     id: actionsRow
+     signal closeRequested()
+     signal screenshotRequested()
++    signal editFavoritesRequested()
+
+     Layout.fillWidth: true
+     Layout.bottomMargin: Kirigami.Units.largeSpacing
+@@ -34,12 +35,23 @@
+
+         QQC2.ToolTip.visible: focus
+         QQC2.ToolTip.text: i18n("Screenshot")
+-        KeyNavigation.right: audioButton
++        KeyNavigation.right: favoritesButton
+
+         onClicked: {
+             actionsRow.screenshotRequested();
+             actionsRow.closeRequested();
+         }
++    }
++
++    Bigscreen.Button {
++        id: favoritesButton
++        flat: true
++        icon.name: "edit-entry"
++        Accessible.name: i18n("Edit Home Screen")
++        QQC2.ToolTip.visible: focus
++        QQC2.ToolTip.text: Accessible.name
++        KeyNavigation.right: audioButton
++        onClicked: actionsRow.editFavoritesRequested()
+     }
+
+     Bigscreen.Button {

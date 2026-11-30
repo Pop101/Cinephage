@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="420" viewBox="0 0 1200 420" role="img" aria-labelledby="title desc">
+<title id="title">Cinephage</title><desc id="desc">A living-room PC on NixOS. An illustrated project cover.</desc>
+<rect width="1200" height="420" rx="22" fill="#182137"/><path d="M52 55H1148M52 360H1148" stroke="#babff9" opacity=".4"/>
+<text x="72" y="102" fill="#babff9" font-family="monospace" font-size="18" letter-spacing="3">TV LAUNCHER</text>
+<text x="69" y="207" fill="#f5f2e9" font-family="sans-serif" font-size="61" font-weight="700">Cinephage</text>
+<text x="72" y="263" fill="#e0e3e4" font-family="sans-serif" font-size="24">A living-room PC on NixOS</text>
+<g transform="translate(755 80) scale(1.45)" fill="none" stroke="#babff9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 31h219v116H18zM95 166h67M43 58h63v53H43zM120 58h43v23h-43zM120 88h43v23h-43zM174 58h44v53h-44z"/></g>
+</svg>

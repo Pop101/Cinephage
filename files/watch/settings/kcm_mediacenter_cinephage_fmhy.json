@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Name": "FMHY Services",
+        "Description": "Weekly streaming recommendations for Cinephage",
+        "Icon": "video-television",
+        "FormFactors": ["mediacenter"],
+        "License": "MIT",
+        "Version": "1.0"
+    },
+    "X-KDE-System-Settings-Parent-Category": "appearance",
+    "X-KDE-Weight": 45
+}

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="cinephage-launch" content="fragment">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watch</title>
+  <link rel="stylesheet" href="tv.css">
+</head>
+<body>
+  <main class="screen">
+    <h1>Watch</h1>
+    <section class="service-section recents" aria-labelledby="recents-title">
+      <h2 id="recents-title">Recents</h2>
+      <p class="empty">No recent services</p>
+      <div class="lane"></div>
+    </section>
+    <section class="service-section library" aria-labelledby="all-title">
+      <h2 id="all-title">All</h2>
+      <div class="lane">
+        <!--APP_CARDS-->
+      </div>
+    </section>
+  </main>
+  <script>
+    const catalog = new Map(Array.from(document.querySelectorAll(".library .card"), card => [card.href, card]));
+    const recentLane = document.querySelector(".recents .lane");
+    const empty = document.querySelector(".recents .empty");
+    const prefix = "cinephage.watch.recent:";
+    const limit = 6;
+    let visits = new Map();
+    let store;
+    for (const name of ["localStorage", "sessionStorage"]) {
+      try {
+        store = window[name];
+        break;
+      } catch { /* Fall back to same-tab history, then to memory. */ }
+    }
+
+    function readVisits() {
+      if (!store) return;
+      try {
+        const saved = new Map();
+        for (let i = 0; i < store.length; i++) {
+          const key = store.key(i);
+          if (!key?.startsWith(prefix)) continue;
+          const time = Number(store.getItem(key));
+          if (Number.isFinite(time) && time > 0) saved.set(key.slice(prefix.length), time);
+        }
+        visits = saved;
+      } catch { store = null; }
+    }
+
+    function newestFirst() {
+      return Array.from(visits).sort((a, b) => b[1] - a[1]);
+    }
+
+    function remember(url) {
+      readVisits();
+      const time = Math.max(Date.now(), (newestFirst()[0]?.[1] ?? 0) + 1);
+      visits.set(url, time);
+      // One key per service keeps simultaneous launches in separate windows independent.
+      try { store?.setItem(prefix + url, String(time)); } catch { store = null; }
+      for (const [oldUrl, oldTime] of newestFirst().slice(limit)) {
+        visits.delete(oldUrl);
+        try {
+          if (store?.getItem(prefix + oldUrl) === String(oldTime)) store.removeItem(prefix + oldUrl);
+        } catch { store = null; }
+      }
+    }
+
+    function showRecents() {
+      const focusedUrl = recentLane.contains(document.activeElement) ? document.activeElement.href : null;
+      const links = newestFirst().filter(([url]) => catalog.has(url)).slice(0, limit)
+        .map(([url]) => catalog.get(url).cloneNode(true));
+      recentLane.replaceChildren(...links);
+      empty.hidden = links.length > 0;
+      if (focusedUrl) {
+        const target = links.find(card => card.href === focusedUrl) ?? catalog.get(focusedUrl);
+        target?.focus();
+      }
+    }
+
+    function openFromLauncher() {
+      const requested = new URLSearchParams(location.hash.slice(1)).get("open");
+      if (requested === null) return false;
+      try { window.history.replaceState(window.history.state, "", location.href.split("#")[0]); }
+      catch { /* A valid handoff still replaces this history entry below. */ }
+      let destination;
+      try { destination = new URL(requested); } catch { return false; }
+      if (!["https:", "http:"].includes(destination.protocol) || !catalog.has(destination.href)) return false;
+      remember(destination.href);
+      location.replace(destination.href);
+      return true;
+    }
+
+    function refreshPicker() {
+      if (openFromLauncher()) return;
+      readVisits();
+      showRecents();
+      if (!document.activeElement?.matches("a.card")) document.querySelector("a.card")?.focus({ preventScroll: true });
+    }
+
+    window.addEventListener("pageshow", event => { if (event.persisted) refreshPicker(); });
+    window.addEventListener("hashchange", refreshPicker);
+    window.addEventListener("storage", event => {
+      if (event.key !== null && !event.key.startsWith(prefix)) return;
+      readVisits();
+      showRecents();
+    });
+
+    function recordClick(event) {
+      const card = event.target.closest?.("a.card");
+      if (event.defaultPrevented || !card || !catalog.has(card.href)) return;
+      remember(card.href);
+      // Let the anchor complete its native navigation before reordering a focused recent.
+      window.setTimeout(showRecents, 0);
+    }
+    document.addEventListener("click", event => { if (event.button === 0) recordClick(event); });
+    document.addEventListener("auxclick", event => { if (event.button === 1) recordClick(event); });
+    refreshPicker();
+
+    function nextCard(cards, current, key) {
+      const origin = current.getBoundingClientRect();
+      const centerX = origin.left + origin.width / 2;
+      const horizontal = key === "ArrowLeft" || key === "ArrowRight";
+      const direction = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
+      let nearest = null;
+      let nearestRow = Infinity;
+      let nearestColumn = Infinity;
+
+      for (const candidate of cards) {
+        if (candidate === current) continue;
+        const rect = candidate.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const dx = x - centerX;
+        const dy = rect.top - origin.top;
+        if (horizontal) {
+          if (Math.abs(dy) > 1 || dx * direction <= 1) continue;
+        } else {
+          if (dy * direction <= 1) continue;
+          // Moving up from All should land on a visible recent.
+          const lane = candidate.parentElement.getBoundingClientRect();
+          if (x < lane.left || x > lane.right) continue;
+        }
+
+        const row = Math.abs(dy);
+        const column = Math.abs(dx);
+        if (row < nearestRow || (row === nearestRow && column < nearestColumn)) {
+          nearest = candidate;
+          nearestRow = row;
+          nearestColumn = column;
+        }
+      }
+      return nearest;
+    }
+
+    document.addEventListener("keydown", event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+      const cards = Array.from(document.querySelectorAll("a.card"));
+      const current = document.activeElement;
+      const next = cards.includes(current) ? nextCard(cards, current, event.key) : cards[0];
+      event.preventDefault();
+      if (!next) return;
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+  </script>
+</body>
+</html>

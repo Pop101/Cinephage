@@ -1,0 +1,23 @@
+--- a/containments/homescreen/plugin/favslistmodel.cpp
++++ b/containments/homescreen/plugin/favslistmodel.cpp
+@@ -7,6 +7,7 @@
+ #include <KConfigGroup>
+ #include <KSharedConfig>
+ #include <QVariantMap>
++#include <algorithm>
+
+
+ FavsManager *FavsManager::instance()
+@@ -123,7 +124,11 @@
+     }
+
+     m_favsList.clear();
+-    const QStringList favs = grp.groupList();
++    // KConfig returns subgroups in hash order. Their numeric names are the saved positions.
++    QStringList favs = grp.groupList();
++    std::sort(favs.begin(), favs.end(), [](const QString &left, const QString &right) {
++        return left.toInt() < right.toInt();
++    });
+
+     for (const QString &fav : favs) {
+         KConfigGroup favGrp = grp.group(fav);

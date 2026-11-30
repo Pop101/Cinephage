@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Live Captions
+Comment=Live captions and caption-window size in the Windows-key menu
+Exec=cinephage-subtitles show
+Icon=preferences-desktop-display
+Terminal=false
+StartupNotify=false
+Categories=Utility;Accessibility;
+Keywords=live;captions;speech;

@@ -1,0 +1,47 @@
+"""A clean install must have a usable Watch menu before the first weekly download."""
+import json
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+SOURCE = Path(__file__).resolve().parent
+sys.path.insert(0, str(SOURCE / "lib"))
+from fmhy_refresh import Paths, load_manifest, owned_desktops, read_cards, refresh, render_saved
+from initialize import initialize
+
+
+class OfflineWatchTest(unittest.TestCase):
+    def test_first_login_and_later_logins(self):
+        with TemporaryDirectory() as temporary:
+            paths = Paths(Path(temporary))
+            initialize(paths, SOURCE, SOURCE / "icons")
+            cards = read_cards(paths)
+            manual = [card["name"] for card in cards if not card["managed"]]
+            expected = json.loads((SOURCE / "services.json").read_text())
+            self.assertEqual(manual, [app["name"] for app in expected if app["watch"]])
+            state = load_manifest(paths)
+            self.assertEqual(len(owned_desktops(paths, state)), state["count"])
+            for card in cards:
+                self.assertTrue(Path(card["icon"].removeprefix("file://")).is_file())
+            first = paths.portal.read_bytes()
+            render_saved(paths)
+            self.assertEqual(paths.portal.read_bytes(), first)
+
+            paths.config.parent.mkdir()
+            paths.config.write_text("[FMHY]\nCount=1\n")
+            source = "## Streaming Sites\n### Stream Aggregators\n- [Example](https://example.com) - Movies / TV\n"
+
+            def cached_icon(service, destination, paths):
+                destination.write_bytes((SOURCE / "seed/icons/7movies.png").read_bytes())
+
+            refresh(paths, source, icon_preparer=cached_icon, update_cache=False)
+            updated = paths.portal.read_bytes()
+            self.assertNotEqual(first, updated)
+            initialize(paths, SOURCE, SOURCE / "icons")
+            self.assertEqual(paths.portal.read_bytes(), updated)
+            self.assertEqual(len(owned_desktops(paths, load_manifest(paths))), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

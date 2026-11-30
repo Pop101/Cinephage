@@ -1,0 +1,5 @@
+/hosts/cinephage/authorized-keys
+/hosts/cinephage/hardware-configuration.nix
+/result
+/result-*
+*.img

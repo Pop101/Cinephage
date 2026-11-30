@@ -1,0 +1,13 @@
+#!/bin/sh
+# Compatibility entry point. All visible controls live in the native sidebar.
+set -eu
+case "${1:-show}" in
+ show|audio|toggle)
+  exec busctl --user call org.kde.kglobalaccel /component/plasmashell org.kde.kglobalaccel.Component invokeShortcut s 'Toggle Bigscreen Home Overlay';;
+ status)
+  exec busctl --user call org.cinephage.Controls /org/cinephage/Controls org.cinephage.Controls GetState;;
+ live-on|live-off)
+  value=false; [ "$1" = live-on ] && value=true
+  exec busctl --user call org.cinephage.Controls /org/cinephage/Controls org.cinephage.Controls SetEnabled b "$value";;
+ *) echo 'Use: cinephage-subtitles [show|audio|status|live-on|live-off]' >&2; exit 2;;
+esac

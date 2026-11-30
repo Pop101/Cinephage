@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Audio Effects
+Comment=Edit listening presets
+Exec=cinephage-easyeffects
+Icon=audio-volume-medium
+Terminal=false
+StartupNotify=false
+Categories=Settings;AudioVideo;Audio;

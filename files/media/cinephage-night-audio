@@ -1,0 +1,63 @@
+#!/bin/sh
+set -eu
+# Preset commands use the running service's socket, including when called over SSH.
+export QT_QPA_PLATFORM=offscreen
+E=easyeffects
+systemctl --user start cinephage-audio.service
+
+status() {
+    bypass=$("$E" -b 3 2>/dev/null | tail -1 | tr -d '[:space:]')
+    [ "$bypass" = 1 ] && { printf 'off\n'; return; }
+    current=$("$E" --last-loaded-preset output 2>/dev/null || true)
+    case "$current" in
+        *"Night Listening"*) printf 'night\n';;
+        *"Pure Music"*) printf 'pure\n';;
+        *) printf 'other\n';;
+    esac
+}
+
+mode="${1:-toggle}"
+case "$mode" in
+    status) status; exit 0;;
+    toggle)
+        current=$(status)
+        if [ "$current" = night ]; then mode=pure; else mode=night; fi
+        ;;
+esac
+case "$mode" in
+    off)
+        # True global bypass: no EasyEffects processing at all.
+        "$E" -b 1
+        title="Audio effects off"
+        body="Playing original audio"
+        icon=audio-volume-muted
+        ;;
+    night)
+        "$E" -l "Night Listening"
+        "$E" -b 2
+        title="Night Listening"
+        body="Loud peaks reduced"
+        icon=audio-volume-low
+        ;;
+    pure)
+        "$E" -l "Pure Music"
+        "$E" -b 2
+        title="Pure Music"
+        body="Original stereo mix"
+        icon=audio-volume-high
+        ;;
+    *)
+        printf 'Usage: cinephage-night-audio [off|night|pure|status|toggle]\n' >&2
+        exit 2
+        ;;
+esac
+if [ "$(status)" != "$mode" ]; then
+    printf 'Cannot activate audio mode %s\n' "$mode" >&2
+    exit 1
+fi
+if [ "${CINEPHAGE_AUDIO_QUIET:-0}" != 1 ]; then
+    timeout 2 gdbus call --session --dest org.freedesktop.Notifications \
+        --object-path /org/freedesktop/Notifications \
+        --method org.freedesktop.Notifications.Notify Cinephage 0 \
+        "$icon" "$title" "$body" "[]" "{}" 2500 >/dev/null 2>&1 || true
+fi

@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "updated_at": "2026-11-08T12:09:15.750315+00:00",
+  "count": 4,
+  "services": [
+    {
+      "id": "7movies",
+      "name": "7Movies",
+      "url": "https://7movies.ac/",
+      "mirrors": [
+        "https://7movies.ws/"
+      ],
+      "recommended": true,
+      "section": "Stream Aggregators",
+      "description": "Movies / TV / Anime / 4k / Auto-Next",
+      "aliases": []
+    },
+    {
+      "id": "atlantic",
+      "name": "Atlantic",
+      "url": "https://atlantic.bz/",
+      "mirrors": [
+        "https://fprime.at/"
+      ],
+      "recommended": true,
+      "section": "Stream Aggregators",
+      "description": "Movies / TV / Anime / Auto-Next / 4K",
+      "aliases": [
+        "fprime"
+      ]
+    },
+    {
+      "id": "shuttletv",
+      "name": "ShuttleTV",
+      "url": "https://shuttletv.su/",
+      "mirrors": [
+        "https://shuttletv.pk/",
+        "https://shuttletv.me/",
+        "https://shuttletv.cr/"
+      ],
+      "recommended": true,
+      "section": "Stream Aggregators",
+      "description": "Movies / TV / Anime / Auto-Next",
+      "aliases": []
+    },
+    {
+      "id": "flystream",
+      "name": "FlyStream",
+      "url": "https://flystream.net/",
+      "mirrors": [],
+      "recommended": true,
+      "section": "Stream Aggregators",
+      "description": "Movies / TV / Anime / Auto-Next / 4K",
+      "aliases": []
+    }
+  ],
+  "legacy_migrated": true
+}
