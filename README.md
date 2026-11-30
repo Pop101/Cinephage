@@ -20,6 +20,7 @@ Turn a spare PC into a streaming box.
 ## Using Cinephage
 
 - **Watch from the couch.** Pick your streaming services and revisit weekly picks. Firefox includes uBlock Origin and SponsorBlock. Live captions and Night Listening work across apps.
+- **Find a movie or show.** Open Bigscreen Search, type the title, then choose **Search movies and TV on JustWatch**. Select a provider offer to open that title in Firefox. Change the two-letter country code for regional offers.
 - **Make it yours.** Open Settings → Streaming Services to change the lineup. TV Store features media apps and opens the full catalog.
 
 ## Setup
@@ -28,4 +29,4 @@ Turn a spare PC into a streaming box.
 2. Flash `cinephage.img` to the whole target drive. **This erases the drive.** Boot in UEFI mode with Secure Boot off.
 3. Follow the on-screen setup. Ethernet and Wi-Fi use DHCP. Sign in with your own streaming accounts.
 
-[Personal Wi-Fi and SSH setup](INSTALL.md) · [Audio and captions](MEDIA.md)
+[Market research](RESEARCH.md) · [Personal Wi-Fi and SSH setup](INSTALL.md) · [Audio and captions](MEDIA.md)

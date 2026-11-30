@@ -3,7 +3,7 @@
 let
   kde = pkgs.kdePackages;
   bigscreen = kde.plasma-bigscreen.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ../files/desktop/favorite-order.patch ];
+    patches = (old.patches or [ ]) ++ [ ../files/desktop/favorite-order.patch ../files/desktop/open-watch-offer.patch ];
   });
   src = ../files/desktop;
   home = config.users.users.cinephage.home;
@@ -24,6 +24,8 @@ let
     chmod -R u+w "$out"
     patch --fuzz=0 --directory="$out" -p1 < ${src}/bigscreen.patch
     patch --fuzz=0 --directory="$out" -p1 < ${src}/service-visibility.patch
+    patch --fuzz=0 --directory="$out" -p1 < ${src}/global-search.patch
+    cp ${src}/{JustWatch.js,JustWatchResults.qml} "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/search/"
     cp ${categoryScript} "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/AppCategories.js"
     cp ${src}/LocalAddress.qml "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/"
     cp ${src}/{HomeCard,ShortcutArt}.qml \

@@ -1,0 +1,23 @@
+--- a/containments/homescreen/plugin/biglauncherhomescreen.h
++++ b/containments/homescreen/plugin/biglauncherhomescreen.h
+@@ -10,2 +10,3 @@
+ #include <Plasma/Containment>
++#include <QUrl>
+ #include "biglauncher_dbus.h"
+@@ -36,2 +37,3 @@
+     Q_INVOKABLE void openSettings(QString module = QString{});
++    Q_INVOKABLE bool openWatchOffer(const QUrl &url);
+     Q_INVOKABLE void openSearch();
+--- a/containments/homescreen/plugin/biglauncherhomescreen.cpp
++++ b/containments/homescreen/plugin/biglauncherhomescreen.cpp
+@@ -95,2 +95,10 @@
+
++bool HomeScreen::openWatchOffer(const QUrl &url)
++{
++    if (!url.isValid() || url.scheme() != QStringLiteral("https") || url.host().isEmpty() || !url.userInfo().isEmpty()) {
++        return false;
++    }
++    return QProcess::startDetached(QStringLiteral("/run/current-system/sw/bin/cinephage-browser"), {url.toString(QUrl::FullyEncoded)});
++}
++
+ void HomeScreen::openSearch()

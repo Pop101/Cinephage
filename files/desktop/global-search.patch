@@ -1,0 +1,60 @@
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/search/SearchWindow.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/search/SearchWindow.qml
+@@ -28,2 +28,4 @@
+
++    readonly property alias searchInput: queryField
++
+     function showOverlay() {
+@@ -34,2 +36,3 @@
+     function hideOverlay() {
++        filmSearch.reset();
+         root.close();
+@@ -92,3 +95,10 @@
+
+-        Bigscreen.BackHandler.onActivated: root.hideOverlay()
++        Bigscreen.BackHandler.onActivated: {
++            if (filmSearch.showing) {
++                filmSearch.reset();
++                filmSearch.searchButton.forceActiveFocus();
++            } else {
++                root.hideOverlay();
++            }
++        }
+
+@@ -145,3 +155,3 @@
+
+-                KeyNavigation.down: listView.count > 0 ? listView : null
++                KeyNavigation.down: filmSearch.visible ? filmSearch.searchButton : (listView.count > 0 ? listView : null)
+
+@@ -156,3 +166,5 @@
+                     onTriggered: {
+-                        if (listView.count > 0) {
++                        if (filmSearch.visible && (filmSearch.showing || listView.count === 0)) {
++                            filmSearch.searchButton.forceActiveFocus();
++                        } else if (listView.count > 0) {
+                             listView.forceActiveFocus();
+@@ -163,4 +175,20 @@
+
++            JustWatchResults {
++                id: filmSearch
++                Layout.fillWidth: true
++                Layout.fillHeight: showing
++                Layout.maximumWidth: column.columnContentWidth
++                Layout.alignment: Qt.AlignHCenter
++                queryText: queryField.text
++                queryField: root.searchInput
++                localResults: listView.count > 0 ? listView : root.searchInput
++                onLaunchRequested: url => {
++                    if (Plasmoid.openWatchOffer(url)) root.hideOverlay();
++                    else status = qsTr("Could not open the browser. Try another offer.");
++                }
++            }
++
+             // Search results
+             QQC2.ScrollView {
++                visible: !filmSearch.showing
+                 Layout.fillWidth: true
+@@ -182,2 +210,3 @@
+             Item {
++                visible: !filmSearch.showing
+                 Layout.fillWidth: true
