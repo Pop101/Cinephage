@@ -47,3 +47,13 @@ comment=Bigscreen settings
 icon=settings-configure
 categories=Settings;DesktopSettings;
 startupNotify=false
+
+[Favs][5]
+storageId=cinephage-store.desktop
+entryPath=cinephage-room store
+desktopPath=/run/current-system/sw/share/applications/cinephage-store.desktop
+name=TV Store
+comment=Living room apps
+icon=plasmadiscover
+categories=System;
+startupNotify=false

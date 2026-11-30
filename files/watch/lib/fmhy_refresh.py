@@ -23,6 +23,7 @@ import tempfile
 from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
+from catalog import BY_ID, preferences, preferences_file, weekly_visible
 from fmhy_source import normalize_url, parse_services, select_services
 
 SOURCE_URL = "https://fmhy.net/single-page.md"
@@ -183,7 +184,7 @@ def parse_cards(page: str) -> list[dict]:
     parser = CardParser()
     parser.feed(page)
     parser.close()
-    if parser.card is not None or not parser.cards:
+    if parser.card is not None or (not parser.cards and 'id="empty-library"' not in page):
         raise ValueError("Watch portal has no valid cards; menu unchanged.")
     return parser.cards
 
@@ -243,6 +244,7 @@ def manual_content(paths: Paths, state: dict, owned: set[Path], migrating: list[
         if details:
             if (key := manual_url_key(details["url"])) is not None:
                 manual_urls.add(key)
+    manual_urls.update(normalize_url(item["url"]) for item in BY_ID.values())
     return manual, manual_urls
 
 
@@ -340,7 +342,7 @@ def desktop_quote(value: str) -> str:
     return '"' + value + '"'
 
 
-def desktop_text(service: dict, paths: Paths) -> bytes:
+def desktop_text(service: dict, paths: Paths, shown: bool = True) -> bytes:
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", service["id"]):
         raise ValueError("Invalid FMHY service identifier.")
     name = service["name"].replace("\\", "\\\\")
@@ -350,6 +352,7 @@ def desktop_text(service: dict, paths: Paths) -> bytes:
         "[Desktop Entry]\nVersion=1.0\nType=Application\n"
         f"Name={name}\nComment=Weekly FMHY recommendation\n"
         f"Exec={desktop_quote(str(paths.browser))} {desktop_quote(service['url'])}\n"
+        f"Hidden={str(not shown).lower()}\n"
         f"Icon={paths.icons / (service['id'] + '.png')}\n"
         "Terminal=false\nCategories=AudioVideo;Video;Player;TV;\n"
         "Keywords=tv;stream;video;media;fmhy;\nStartupNotify=false\n"
@@ -358,10 +361,12 @@ def desktop_text(service: dict, paths: Paths) -> bytes:
     ).encode("utf-8")
 
 
-def render_portal(services: list[dict], manual: list[dict], paths: Paths, assets: Path) -> bytes:
+def render_portal(services: list[dict], manual: list[dict], paths: Paths, assets: Path, choices=None) -> bytes:
+    if choices is None:
+        choices = preferences(paths)
     weekly = [{
         **entry, "managed": MANAGER, "icon": (paths.icons / (entry["id"] + ".png")).as_uri(),
-    } for entry in services]
+    } for entry in services if weekly_visible(entry["id"], choices)]
     return render_cards(weekly + manual, assets)
 
 
@@ -380,11 +385,11 @@ def render_cards(cards: list[dict], assets: Path) -> bytes:
     template = (assets / "watch-template.html").read_text(encoding="utf-8")
     if template.count("<!--APP_CARDS-->") != 1:
         raise ValueError("Invalid Watch template.")
-    return template.replace("<!--APP_CARDS-->", "\n".join(markup)).encode("utf-8")
+    return template.replace("<!--APP_CARDS-->", "\n".join(markup) or '<p id="empty-library">Choose services in Manage Services.</p>').encode("utf-8")
 
 
 def allowed_transaction_path(path: Path, paths: Paths, legacy: list[dict]) -> bool:
-    if path in {paths.portal, paths.manifest}:
+    if path in {paths.portal, paths.manifest, preferences_file(paths)}:
         return True
     if path.parent == paths.icons and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}\.png", path.name):
         return True
@@ -392,6 +397,7 @@ def allowed_transaction_path(path: Path, paths: Paths, legacy: list[dict]) -> bo
         return False
     return bool(
         re.fullmatch(r"cinephage-fmhy-[a-z0-9][a-z0-9-]{0,79}\.desktop", path.name)
+        or (path.suffix == ".desktop" and path.stem in BY_ID)
         or path.name in {entry["desktop"] for entry in legacy}
     )
 
@@ -487,6 +493,7 @@ def refresh(paths: Paths, markdown: str, assets: Path = ASSETS,
                 if path not in owned:
                     continue
             available.append(candidate)
+        choices = preferences(paths)
         selected = select_services(available, count, excluded, manual_urls)
         writes = {}
         hashes = {}
@@ -505,7 +512,7 @@ def refresh(paths: Paths, markdown: str, assets: Path = ASSETS,
                     raise ValueError("Icon preparer did not produce a valid-size PNG.")
                 writes[paths.icons / icon.name] = image
                 filename = f'{PREFIX}{service["id"]}.desktop'
-                data = desktop_text(service, paths)
+                data = desktop_text(service, paths, weekly_visible(service["id"], choices))
                 writes[paths.applications / filename] = data
                 hashes[filename] = digest(data)
             writes[paths.portal] = render_portal(selected, manual, paths, assets)

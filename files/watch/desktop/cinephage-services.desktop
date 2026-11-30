@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Manage Services
+Exec=cinephage-room services
+Icon=view-list-details
+Categories=Settings;
+Terminal=false

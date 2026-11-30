@@ -1,6 +1,11 @@
 { pkgs, modules }:
 
-pkgs.testers.runNixOSTest {
+let
+  services = builtins.fromJSON (builtins.readFile ../files/watch/services.json);
+  seed = builtins.fromJSON (builtins.readFile ../files/watch/seed/manifest.json);
+  initialCount = builtins.length seed.services
+    + builtins.length (builtins.filter (app: app.watch && (app.defaultVisible or true)) services);
+in pkgs.testers.runNixOSTest {
   name = "cinephage-tv-session";
   enableOCR = true;
   nodes.tv = { lib, ... }: {
@@ -33,13 +38,22 @@ pkgs.testers.runNixOSTest {
 
     portal = "/home/cinephage/.local/share/cinephage/watch.html"
     tv.wait_until_succeeds(f"test -s {portal}")
-    assert tv.succeed(f"""grep -o 'class="card"' {portal} | wc -l""").strip() == "17"
+    assert tv.succeed(f"""grep -o 'class="card"' {portal} | wc -l""").strip() == "${toString initialCount}"
     tv.wait_until_succeeds(desktop("busctl --user status org.cinephage.Controls"))
     state = desktop("busctl --user get-property org.cinephage.Controls "
                     "/org/cinephage/Controls org.cinephage.Controls Enabled")
     assert tv.succeed(state).strip() == "b false"
     tv.wait_until_succeeds(desktop("busctl --user status org.kde.biglauncher"))
     tv.wait_until_succeeds(desktop("! systemctl --user is-active --quiet plasma-ksplash.service"))
+    tv.wait_for_text("Connect your TV", timeout=timedelta(seconds=90))
+    tv.send_key("down")
+    tv.send_key("ret")
+    tv.wait_for_text("Choose your services", timeout=timedelta(seconds=30))
+    tv.send_key("right")
+    tv.send_key("ret")
+    tv.wait_for_text("Ready to watch", timeout=timedelta(seconds=30))
+    tv.send_key("ret")
+    tv.wait_until_succeeds("test -s /home/cinephage/.config/cinephage/setup-complete")
     tv.wait_for_text("Your space", timeout=timedelta(seconds=90))
     tv.screenshot("homescreen")
 

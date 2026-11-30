@@ -6,7 +6,7 @@ import org.kde.bigscreen as Bigscreen
 
 Bigscreen.ScrollablePage {
     id: root
-    title: "FMHY services"
+    title: "Streaming services"
     background: Rectangle { color: Kirigami.Theme.backgroundColor }
     implicitWidth: 900
     implicitHeight: 620
@@ -16,11 +16,20 @@ Bigscreen.ScrollablePage {
     bottomPadding: leftPadding
 
     onActiveFocusChanged: {
-        if (activeFocus) serviceCount.forceActiveFocus();
+        if (activeFocus) manageButton.forceActiveFocus();
     }
 
     ColumnLayout {
         spacing: Kirigami.Units.gridUnit
+
+        Bigscreen.ButtonDelegate {
+            id: manageButton
+            text: "Manage Services"
+            icon.name: "view-list-details"
+            Layout.fillWidth: true
+            KeyNavigation.down: serviceCount
+            onClicked: kcm.manageServices()
+        }
 
         RowLayout {
             spacing: Kirigami.Units.gridUnit
@@ -46,6 +55,7 @@ Bigscreen.ScrollablePage {
                 Layout.preferredWidth: 240
                 Layout.preferredHeight: 64
                 onValueModified: kcm.count = value
+                KeyNavigation.up: manageButton
                 KeyNavigation.down: refreshButton
                 Keys.priority: Keys.BeforeItem
                 Keys.onLeftPressed: function(event) {

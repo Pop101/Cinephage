@@ -37,12 +37,14 @@ def confirm_ssh_keys():
         raise ValueError(f"{AUTHORIZED_KEYS} needs at least one valid OpenSSH public key.")
 
 
-def build_image(output, profiles):
+def build_image(output, profiles, include_keys=False):
     print("Building the base image. This is the part where Nix makes you wait.", flush=True)
     with TemporaryDirectory(prefix="cinephage-build-") as scratch:
         source = Path(scratch) / "source"
         result = Path(scratch) / "result"
-        host_files = ("default.nix", "image.nix", "authorized-keys")
+        host_files = ["default.nix", "image.nix"]
+        if include_keys:
+            host_files.append("authorized-keys")
         for relative in ("flake.nix", "flake.lock", *(HOST / name for name in host_files)):
             target = source / relative
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -73,24 +75,29 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", nargs="?", type=Path, default=Path("cinephage.img"),
                         help="output .img file (default: ./cinephage.img)")
-    output = parser.parse_args().output.expanduser().absolute()
-    if not sys.platform.startswith("linux") or not sys.stdin.isatty():
+    parser.add_argument("--personalize", action="store_true",
+                        help="include your authorized SSH keys and optionally provision Wi-Fi")
+    args = parser.parse_args()
+    output = args.output.expanduser().absolute()
+    if not sys.platform.startswith("linux") or (args.personalize and not sys.stdin.isatty()):
         parser.error("Run this from an interactive terminal on a Linux Nix builder.")
     if output.suffix != ".img" or not output.parent.is_dir():
         parser.error("Choose an output filename ending in .img in an existing directory.")
     if os.path.lexists(output):
         parser.error(f"{output} already exists. Pick a fresh filename.")
-    for command in ("ssh-keygen", "nix", "cp", "mv"):
+    for command in (["nix", "cp", "mv"] + (["ssh-keygen"] if args.personalize else [])):
         if not shutil.which(command):
             parser.error(f"Missing {command} on the build machine.")
 
     os.umask(0o077)
     try:
-        confirm_ssh_keys()
-        profiles = read_wifi_profiles()
+        profiles = {}
+        if args.personalize:
+            confirm_ssh_keys()
+            profiles = read_wifi_profiles()
         if profiles and not shutil.which("guestfish"):
             parser.error("Adding Wi-Fi profiles requires guestfish on the build machine.")
-        build_image(output, profiles)
+        build_image(output, profiles, args.personalize)
     except (EOFError, KeyboardInterrupt, GetPassWarning):
         print("\nBuild cancelled. Use a terminal with hidden password input.", file=sys.stderr)
         return 1
@@ -99,7 +106,10 @@ def main():
         return 1
 
     print(f"Image ready at {output}")
-    print("After first boot, use the IP shown on the Bigscreen home screen to connect over SSH.")
+    if args.personalize:
+        print("Use the IP on the home screen to connect over SSH.")
+    else:
+        print("The buyer can choose Wi-Fi and services on first boot.")
     return 0
 
 

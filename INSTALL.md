@@ -2,17 +2,17 @@
 
 ## Flash options
 
-`python3 scripts/build-image.py /path/to/living-room.img` sets the output path. The builder uses GNU coreutils and accepts one public key per line in `hosts/cinephage/authorized-keys`. The file is ignored by Git. Cinephage generates its own SSH host keys at boot.
+`python3 scripts/build-image.py /path/to/living-room.img` sets the output path. The default build excludes SSH keys and saved networks, including local provisioning files. For a personal image, add `--personalize`. This mode accepts one public key per line in `hosts/cinephage/authorized-keys`. The file is ignored by Git. Cinephage generates its own SSH host keys at boot.
 
-Ethernet and Wi-Fi both use DHCP. Add Wi-Fi when the builder asks if you want it on first boot. Credentials go into your local image after the Nix build. Leave the Wi-Fi list empty for a wired install.
+Ethernet and Wi-Fi both use DHCP. Choose Wi-Fi on the TV during setup, or preconfigure it when the personalized builder asks. Credentials go into your local image after the Nix build. Personal Wi-Fi provisioning requires `guestfish`. Keep personalized images private.
 
 ## Find the address
 
-Use the address on the Bigscreen home screen with `ssh cinephage@<address>`. On mDNS-capable networks, use `ssh cinephage@cinephage.local`.
+After authorizing your public key, use the address on the Bigscreen home screen with `ssh cinephage@<address>`. On mDNS-capable networks, use `ssh cinephage@cinephage.local`.
 
 ## Install onto existing partitions
 
-Boot a NixOS installer. Mount the target root at `/mnt` and the EFI partition at `/mnt/boot`. Activate any swap and copy the configured checkout to `/mnt/etc/nixos`. Include `authorized-keys` and leave out any saved disk images.
+Boot a NixOS installer. Mount the target root at `/mnt` and the EFI partition at `/mnt/boot`. Activate any swap and copy the configured checkout to `/mnt/etc/nixos`. Include `authorized-keys` only for a personal installation.
 
 ```sh
 export NIX_CONFIG='experimental-features = nix-command flakes'

@@ -24,7 +24,7 @@ public:
         bool ok = false;
         const int stored = settings.value(QStringLiteral("FMHY/Count"), 5).toInt(&ok);
         m_count = ok && stored >= 1 && stored <= 50 ? stored : 5;
-        setMessage(QStringLiteral("Refreshes every Sunday around 4 a.m. Pacific."));
+        setMessage(QStringLiteral("Refreshes every Sunday around 04:00 UTC."));
     }
 
     int count() const { return m_count; }
@@ -47,6 +47,12 @@ public:
         m_count = value;
         Q_EMIT countChanged();
         setMessage(QStringLiteral("Saved. The next refresh will use %1 services.").arg(value));
+    }
+
+    Q_INVOKABLE void manageServices()
+    {
+        if (!QProcess::startDetached(QStringLiteral("cinephage-room"), {QStringLiteral("services")}))
+            setMessage(QStringLiteral("Could not open Manage Services."));
     }
 
     Q_INVOKABLE void refreshNow()

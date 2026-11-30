@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=TV Store
+Exec=cinephage-room store
+Icon=plasmadiscover
+Categories=System;
+Terminal=false

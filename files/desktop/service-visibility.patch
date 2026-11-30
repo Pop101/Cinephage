@@ -1,0 +1,43 @@
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
+@@ -138,4 +138,23 @@
+
++    // Favorites store a copy of their desktop entry. Check the live app model so
++    // hiding a service also hides its pin, keeping the original position for later.
++    function serviceVisible(storageId): bool {
++        const id = String(storageId ?? "").replace(/^applications:/, "");
++        if (!AppCategories.serviceIds.has(id) && !id.startsWith("cinephage-fmhy-")) return true;
++        const apps = Plasmoid.applicationListModel;
++        for (let row = 0; row < apps.rowCount(); ++row) {
++            if (apps.data(apps.index(row, 0), ApplicationListModel.ApplicationStorageIdRole) === id) return true;
++        }
++        return false;
++    }
++
+     Connections {
+         target: Plasmoid.applicationListModel
++        function updateVisibility() {
++            favoritesModel.invalidateFilter();
++            recentModel.invalidateFilter();
++        }
++        function onRowsInserted() { updateVisibility(); }
++        function onRowsRemoved() { updateVisibility(); }
++        function onModelReset() { updateVisibility(); }
+
+@@ -191,3 +210,10 @@
+             Behavior on opacity { OpacityAnimator { duration: Kirigami.Units.longDuration } }
+-            model: Plasmoid.favsListModel
++            model: KItemModels.KSortFilterProxyModel {
++                id: favoritesModel
++                sourceModel: Plasmoid.favsListModel
++                filterRowCallback: function(row, parentIndex) {
++                    const index = sourceModel.index(row, 0, parentIndex);
++                    return root.serviceVisible(sourceModel.data(index, ApplicationListModel.ApplicationStorageIdRole));
++                }
++            }
+             visible: count > 0
+@@ -226,3 +252,3 @@
+                     const storageId = sourceIndex.data(recentView.favoriteIdRole);
+-                    return !Plasmoid.applicationListModel.isApplicationBlocklisted(storageId);
++                    return root.serviceVisible(storageId) && !Plasmoid.applicationListModel.isApplicationBlocklisted(storageId);
+                 }

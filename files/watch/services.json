@@ -4,106 +4,869 @@
     "name": "Tubi",
     "url": "https://tubitv.com",
     "description": "Free television and movies",
-    "watch": true
+    "watch": true,
+    "group": "Free & public TV"
   },
   {
     "id": "netflix",
     "name": "Netflix",
     "url": "https://www.netflix.com/browse",
     "description": "Movies and series",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV",
+    "playbackNote": "Linux support varies"
   },
   {
     "id": "plex",
     "name": "Plex",
     "url": "https://app.plex.tv",
     "description": "Your Plex library",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV"
   },
   {
     "id": "hulu",
     "name": "Hulu",
     "url": "https://www.hulu.com/welcome",
     "description": "Television and movies",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV"
   },
   {
     "id": "philo",
     "name": "Philo",
     "url": "https://www.philo.com",
     "description": "Live television",
-    "watch": true
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
   },
   {
     "id": "starz",
     "name": "STARZ",
     "url": "https://www.starz.com",
     "description": "Movies and series",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
   },
   {
     "id": "youtube",
     "name": "YouTube",
     "url": "https://www.youtube.com",
     "description": "Video",
-    "watch": true
+    "watch": true,
+    "group": "Creators"
   },
   {
     "id": "0xdb",
     "name": "0xDB",
     "url": "https://0xdb.org",
     "description": "Rare cinema",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
   },
   {
     "id": "letterboxd",
     "name": "Letterboxd",
     "url": "https://letterboxd.com",
     "description": "Film reviews and watchlists",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
   },
   {
     "id": "lecinemaclub",
     "name": "Le Cinéma Club",
     "url": "https://www.lecinemaclub.com",
     "description": "Independent cinema",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
   },
   {
     "id": "lightcone",
     "name": "LightCone",
     "url": "https://lightcone.org/en",
     "description": "Experimental cinema",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
   },
   {
     "id": "zero1cine",
     "name": "Zero1Cine",
     "url": "https://zero1cine.com",
     "description": "AI-generated cinema",
-    "watch": true
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
   },
   {
     "id": "streamsports",
     "name": "StreamSports",
     "url": "https://streamsports99.ru/live-tv",
     "description": "Live sports",
-    "watch": true
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
   },
   {
     "id": "ytmusic",
     "name": "YouTube Music",
-    "categories": ["Audio", "Music"],
+    "categories": [
+      "Audio",
+      "Music"
+    ],
     "url": "https://music.youtube.com",
     "description": "YouTube Music - web app",
-    "watch": false
+    "watch": false,
+    "group": "Music"
   },
   {
     "id": "spotify",
     "name": "Spotify",
-    "categories": ["Audio", "Music"],
+    "categories": [
+      "Audio",
+      "Music"
+    ],
     "url": "https://open.spotify.com",
     "description": "Spotify - web app",
-    "watch": false
+    "watch": false,
+    "group": "Music"
+  },
+  {
+    "id": "prime-video",
+    "name": "Prime Video",
+    "url": "https://www.primevideo.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": true,
+    "playbackNote": "SD on Linux"
+  },
+  {
+    "id": "disney-plus",
+    "name": "Disney+",
+    "url": "https://www.disneyplus.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": true
+  },
+  {
+    "id": "hbo-max",
+    "name": "HBO Max",
+    "url": "https://play.hbomax.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": true
+  },
+  {
+    "id": "apple-tv",
+    "name": "Apple TV",
+    "url": "https://tv.apple.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": true
+  },
+  {
+    "id": "paramount-plus",
+    "name": "Paramount+",
+    "url": "https://www.paramountplus.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": true
+  },
+  {
+    "id": "peacock",
+    "name": "Peacock",
+    "url": "https://www.peacocktv.com/watch",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false,
+    "playbackNote": "Linux browsers unsupported"
+  },
+  {
+    "id": "discovery-plus",
+    "name": "discovery+",
+    "url": "https://www.discoveryplus.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "amc-plus",
+    "name": "AMC+",
+    "url": "https://www.amcplus.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "mgm-plus",
+    "name": "MGM+",
+    "url": "https://www.mgmplus.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "crunchyroll",
+    "name": "Crunchyroll",
+    "url": "https://www.crunchyroll.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "criterion",
+    "name": "The Criterion Channel",
+    "url": "https://www.criterionchannel.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "mubi",
+    "name": "MUBI",
+    "url": "https://mubi.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "shudder",
+    "name": "Shudder",
+    "url": "https://www.shudder.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "britbox",
+    "name": "BritBox",
+    "url": "https://www.britbox.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "acorn-tv",
+    "name": "Acorn TV",
+    "url": "https://acorn.tv",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "hallmark-plus",
+    "name": "Hallmark+",
+    "url": "https://www.hallmarkplus.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "curiosity-stream",
+    "name": "Curiosity Stream",
+    "url": "https://curiositystream.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "hidive",
+    "name": "HIDIVE",
+    "url": "https://www.hidive.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "viki",
+    "name": "Rakuten Viki",
+    "url": "https://www.viki.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "vix",
+    "name": "ViX",
+    "url": "https://vix.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "vudu",
+    "name": "Fandango at Home",
+    "url": "https://athome.fandango.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "pluto-tv",
+    "name": "Pluto TV",
+    "url": "https://pluto.tv",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": true
+  },
+  {
+    "id": "roku-channel",
+    "name": "The Roku Channel",
+    "url": "https://therokuchannel.roku.com",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "sling-freestream",
+    "name": "Sling Freestream",
+    "url": "https://www.sling.com/freestream",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "pbs",
+    "name": "PBS",
+    "url": "https://www.pbs.org/video",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "pbs-kids",
+    "name": "PBS KIDS",
+    "url": "https://pbskids.org/videos",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "kanopy",
+    "name": "Kanopy",
+    "url": "https://www.kanopy.com",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "hoopla",
+    "name": "hoopla",
+    "url": "https://www.hoopladigital.com",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "xumo-play",
+    "name": "Xumo Play",
+    "url": "https://play.xumo.com",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "cbs-news",
+    "name": "CBS News 24/7",
+    "url": "https://www.cbsnews.com/live",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "abc-news",
+    "name": "ABC News Live",
+    "url": "https://abcnews.go.com/Live",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "nbc-news",
+    "name": "NBC News NOW",
+    "url": "https://www.nbcnews.com/now",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "youtube-tv",
+    "name": "YouTube TV",
+    "url": "https://tv.youtube.com",
+    "description": "Live TV",
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "sling-tv",
+    "name": "Sling TV",
+    "url": "https://watch.sling.com",
+    "description": "Live TV",
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "fubo",
+    "name": "Fubo",
+    "url": "https://www.fubo.tv",
+    "description": "Live TV",
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "directv",
+    "name": "DIRECTV",
+    "url": "https://stream.directv.com",
+    "description": "Live TV",
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "hulu-live",
+    "name": "Hulu + Live TV",
+    "url": "https://www.hulu.com/live-tv",
+    "description": "Live TV",
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "frndly-tv",
+    "name": "Frndly TV",
+    "url": "https://watch.frndlytv.com",
+    "description": "Live TV",
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "fox-one",
+    "name": "FOX One",
+    "url": "https://www.fox.com",
+    "description": "Live TV",
+    "watch": true,
+    "group": "Live TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "espn",
+    "name": "ESPN",
+    "url": "https://www.espn.com/watch",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "dazn",
+    "name": "DAZN",
+    "url": "https://www.dazn.com",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "nba",
+    "name": "NBA League Pass",
+    "url": "https://www.nba.com/watch",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "nfl",
+    "name": "NFL+",
+    "url": "https://www.nfl.com/plus",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "mlb",
+    "name": "MLB.TV",
+    "url": "https://www.mlb.com/tv",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "w-nba",
+    "name": "WNBA League Pass",
+    "url": "https://leaguepass.wnba.com",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "tennis-channel",
+    "name": "Tennis Channel",
+    "url": "https://www.tennischannel.com",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "twitch",
+    "name": "Twitch",
+    "url": "https://www.twitch.tv",
+    "description": "Creators",
+    "watch": true,
+    "group": "Creators",
+    "defaultVisible": false
+  },
+  {
+    "id": "dropout",
+    "name": "Dropout",
+    "url": "https://www.dropout.tv",
+    "description": "Creators",
+    "watch": true,
+    "group": "Creators",
+    "defaultVisible": false
+  },
+  {
+    "id": "nebula",
+    "name": "Nebula",
+    "url": "https://nebula.tv",
+    "description": "Creators",
+    "watch": true,
+    "group": "Creators",
+    "defaultVisible": false
+  },
+  {
+    "id": "apple-music",
+    "name": "Apple Music",
+    "url": "https://music.apple.com",
+    "description": "Music",
+    "watch": false,
+    "group": "Music",
+    "defaultVisible": false,
+    "categories": [
+      "Audio",
+      "Music"
+    ]
+  },
+  {
+    "id": "amazon-music",
+    "name": "Amazon Music",
+    "url": "https://music.amazon.com",
+    "description": "Music",
+    "watch": false,
+    "group": "Music",
+    "defaultVisible": false,
+    "categories": [
+      "Audio",
+      "Music"
+    ]
+  },
+  {
+    "id": "tidal",
+    "name": "TIDAL",
+    "url": "https://listen.tidal.com",
+    "description": "Music",
+    "watch": false,
+    "group": "Music",
+    "defaultVisible": false,
+    "categories": [
+      "Audio",
+      "Music"
+    ]
+  },
+  {
+    "id": "pandora",
+    "name": "Pandora",
+    "url": "https://www.pandora.com",
+    "description": "Music",
+    "watch": false,
+    "group": "Music",
+    "defaultVisible": false,
+    "categories": [
+      "Audio",
+      "Music"
+    ]
+  },
+  {
+    "id": "iheart",
+    "name": "iHeartRadio",
+    "url": "https://www.iheart.com",
+    "description": "Music",
+    "watch": false,
+    "group": "Music",
+    "defaultVisible": false,
+    "categories": [
+      "Audio",
+      "Music"
+    ]
+  },
+  {
+    "id": "ufc-fight-pass",
+    "name": "UFC Fight Pass",
+    "url": "https://ufcfightpass.com",
+    "description": "Sports",
+    "watch": true,
+    "group": "Sports",
+    "defaultVisible": false
+  },
+  {
+    "id": "byutv",
+    "name": "BYUtv",
+    "url": "https://www.byutv.org",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "angel",
+    "name": "Angel",
+    "url": "https://www.angel.com/watch",
+    "description": "Free & public TV",
+    "watch": true,
+    "group": "Free & public TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "ondemandkorea",
+    "name": "OnDemandKorea",
+    "url": "https://www.ondemandkorea.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "kocowa",
+    "name": "KOCOWA+",
+    "url": "https://www.kocowa.com",
+    "description": "Film & TV",
+    "watch": true,
+    "group": "Film & TV",
+    "defaultVisible": false
+  },
+  {
+    "id": "bbc-iplayer",
+    "name": "BBC iPlayer",
+    "url": "https://www.bbc.co.uk/iplayer",
+    "description": "UK",
+    "watch": true,
+    "group": "UK",
+    "defaultVisible": false
+  },
+  {
+    "id": "itvx",
+    "name": "ITVX",
+    "url": "https://www.itv.com/watch",
+    "description": "UK",
+    "watch": true,
+    "group": "UK",
+    "defaultVisible": false
+  },
+  {
+    "id": "channel4",
+    "name": "Channel 4",
+    "url": "https://www.channel4.com",
+    "description": "UK",
+    "watch": true,
+    "group": "UK",
+    "defaultVisible": false
+  },
+  {
+    "id": "channel5",
+    "name": "5",
+    "url": "https://www.channel5.com",
+    "description": "UK",
+    "watch": true,
+    "group": "UK",
+    "defaultVisible": false
+  },
+  {
+    "id": "now-tv",
+    "name": "NOW",
+    "url": "https://www.nowtv.com",
+    "description": "UK",
+    "watch": true,
+    "group": "UK",
+    "defaultVisible": false
+  },
+  {
+    "id": "cbc-gem",
+    "name": "CBC Gem",
+    "url": "https://gem.cbc.ca",
+    "description": "Canada",
+    "watch": true,
+    "group": "Canada",
+    "defaultVisible": false
+  },
+  {
+    "id": "crave",
+    "name": "Crave",
+    "url": "https://www.crave.ca",
+    "description": "Canada",
+    "watch": true,
+    "group": "Canada",
+    "defaultVisible": false
+  },
+  {
+    "id": "ctv",
+    "name": "CTV",
+    "url": "https://www.ctv.ca",
+    "description": "Canada",
+    "watch": true,
+    "group": "Canada",
+    "defaultVisible": false
+  },
+  {
+    "id": "global-tv",
+    "name": "Global TV",
+    "url": "https://watch.globaltv.com",
+    "description": "Canada",
+    "watch": true,
+    "group": "Canada",
+    "defaultVisible": false
+  },
+  {
+    "id": "sportsnet",
+    "name": "Sportsnet+",
+    "url": "https://watch.sportsnet.ca",
+    "description": "Canada",
+    "watch": true,
+    "group": "Canada",
+    "defaultVisible": false
+  },
+  {
+    "id": "tsn",
+    "name": "TSN",
+    "url": "https://www.tsn.ca/live",
+    "description": "Canada",
+    "watch": true,
+    "group": "Canada",
+    "defaultVisible": false
+  },
+  {
+    "id": "abc-iview",
+    "name": "ABC iview",
+    "url": "https://iview.abc.net.au",
+    "description": "Australia",
+    "watch": true,
+    "group": "Australia",
+    "defaultVisible": false
+  },
+  {
+    "id": "sbs",
+    "name": "SBS On Demand",
+    "url": "https://www.sbs.com.au/ondemand",
+    "description": "Australia",
+    "watch": true,
+    "group": "Australia",
+    "defaultVisible": false
+  },
+  {
+    "id": "stan",
+    "name": "Stan",
+    "url": "https://www.stan.com.au",
+    "description": "Australia",
+    "watch": true,
+    "group": "Australia",
+    "defaultVisible": false
+  },
+  {
+    "id": "binge",
+    "name": "BINGE",
+    "url": "https://binge.com.au",
+    "description": "Australia",
+    "watch": true,
+    "group": "Australia",
+    "defaultVisible": false
+  },
+  {
+    "id": "7plus",
+    "name": "7plus",
+    "url": "https://7plus.com.au",
+    "description": "Australia",
+    "watch": true,
+    "group": "Australia",
+    "defaultVisible": false
+  },
+  {
+    "id": "9now",
+    "name": "9Now",
+    "url": "https://www.9now.com.au",
+    "description": "Australia",
+    "watch": true,
+    "group": "Australia",
+    "defaultVisible": false
+  },
+  {
+    "id": "jiohotstar",
+    "name": "JioHotstar",
+    "url": "https://www.hotstar.com/in",
+    "description": "India",
+    "watch": true,
+    "group": "India",
+    "defaultVisible": false
+  },
+  {
+    "id": "sonyliv",
+    "name": "Sony LIV",
+    "url": "https://www.sonyliv.com",
+    "description": "India",
+    "watch": true,
+    "group": "India",
+    "defaultVisible": false
+  },
+  {
+    "id": "zee5",
+    "name": "ZEE5",
+    "url": "https://www.zee5.com",
+    "description": "India",
+    "watch": true,
+    "group": "India",
+    "defaultVisible": false
   }
 ]

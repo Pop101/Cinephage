@@ -22,7 +22,7 @@ let
   assets = pkgs.runCommand "cinephage-watch-assets" { } ''
     ${pkgs.python3}/bin/python3 -B ${src}/test_initialize.py
     mkdir -p "$out/share/${iconDir}" "$out/share/applications"
-    cp ${src}/icons/*.png "$out/share/${iconDir}/"
+    ${pkgs.python3}/bin/python3 -B ${src}/service_icons.py "$out/share/${iconDir}"
     ln -s cinephage-favicon-ytmusic.png "$out/share/${iconDir}/streambox-ytmusic.png"
     cp ${src}/desktop/*.desktop "$out/share/applications/"
   '';
@@ -76,7 +76,13 @@ let
   render = pkgs.writeShellScriptBin "cinephage-update-watch" ''
     exec ${refresh}/bin/cinephage-refresh-fmhy --render-only "$@"
   '';
-  desktopIds = map (app: app.id) services ++ [ "cinephage-watch" "cinephage-settings" ];
+  roomPython = pkgs.python3.withPackages (ps: [ ps.pyside6 ]);
+  room = pkgs.writeShellScriptBin "cinephage-room" ''
+    export PATH="${lib.makeBinPath [ pkgs.flatpak pkgs.kdePackages.discover pkgs.kdePackages.kservice config.nix.package ]}:$PATH"
+    export QT_PLUGIN_PATH="${pkgs.qt6.qtwayland}/${pkgs.qt6.qtbase.qtPluginPrefix}''${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+    exec ${roomPython}/bin/python3 -B ${src}/living-room.py "$@"
+  '';
+  desktopIds = [ "cinephage-watch" "cinephage-settings" ];
 in
 {
   # The kiosk uses the pinned, Nix-patched Google CDM shipped for this architecture.
@@ -90,7 +96,15 @@ in
       updates_disabled = true;
     }) extensions;
   };
-  environment.systemPackages = launchers ++ [ assets kcm browser settings refresh render ];
+  environment.systemPackages = launchers ++ [ assets kcm browser settings refresh render room pkgs.kdePackages.discover ];
+
+  services.flatpak.enable = true;
+  environment.etc."xdg/autostart/cinephage-setup.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Cinephage Setup
+    Exec=${room}/bin/cinephage-room first-run
+  '';
 
   systemd.tmpfiles.rules = [
     "d ${home}/Downloads 0755 cinephage users -"

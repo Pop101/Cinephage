@@ -9,6 +9,12 @@ let
   home = config.users.users.cinephage.home;
 
   # Reuse the packaged Bigscreen session and plugins. Only its QML and first-run layout differ.
+  serviceIds = map (app: app.id + ".desktop")
+    (builtins.fromJSON (builtins.readFile ../files/watch/services.json));
+  categoryScript = pkgs.writeText "AppCategories.js" (
+    builtins.readFile (src + "/AppCategories.js")
+    + "\nvar serviceIds = new Set(${builtins.toJSON serviceIds});\n"
+  );
   shellData = pkgs.runCommand "cinephage-bigscreen-layout" { nativeBuildInputs = [ pkgs.patch ]; } ''
     cd "$TMPDIR"
     for item in plasmoids/org.kde.bigscreen.homescreen look-and-feel/org.kde.plasma.bigscreen; do
@@ -17,7 +23,9 @@ let
     done
     chmod -R u+w "$out"
     patch --fuzz=0 --directory="$out" -p1 < ${src}/bigscreen.patch
-    cp ${src}/{AppCategories.js,LocalAddress.qml} "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/"
+    patch --fuzz=0 --directory="$out" -p1 < ${src}/service-visibility.patch
+    cp ${categoryScript} "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/AppCategories.js"
+    cp ${src}/LocalAddress.qml "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/"
     cp ${src}/{HomeCard,ShortcutArt}.qml \
       "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/delegates/"
     cp ${src}/Splash.qml "$out/look-and-feel/org.kde.plasma.bigscreen/contents/splash/Splash.qml"

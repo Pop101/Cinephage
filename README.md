@@ -19,17 +19,13 @@ Turn a spare PC into a streaming box.
 
 ## Using Cinephage
 
-- **Watch from the couch.** Plasma Bigscreen, Firefox kiosk mode, uBlock Origin, SponsorBlock, live captions, and Night Listening.
-- **SSH on first boot.** DHCP on Ethernet and Wi-Fi, public-key SSH, and a local IP on the home screen.
+- **Watch from the couch.** Pick your streaming services and revisit weekly picks. Firefox includes uBlock Origin and SponsorBlock. Live captions and Night Listening work across apps.
+- **Make it yours.** Open Settings → Streaming Services to change the lineup. TV Store features media apps and opens the full catalog.
 
 ## Setup
 
-Use an x86-64 Linux builder with Nix, KVM, Python 3, and `ssh-keygen`. For Wi-Fi provisioning, install `guestfish`.
+1. On an x86-64 Linux Nix builder with KVM and Python 3, run `python3 scripts/build-image.py`.
+2. Flash `cinephage.img` to the whole target drive. **This erases the drive.** Boot in UEFI mode with Secure Boot off.
+3. Follow the on-screen setup. Ethernet and Wi-Fi use DHCP. Sign in with your own streaming accounts.
 
-1. Put your SSH public key in `hosts/cinephage/authorized-keys`.
-2. Run `python3 scripts/build-image.py`. Add your Wi-Fi if you need it.
-3. Flash `cinephage.img` to the whole target drive. **This erases the drive.** Boot in UEFI mode with Secure Boot off.
-
-The Bigscreen home screen shows the local IP. Use it with `ssh cinephage@<address>`. If you add Wi-Fi, keep your personalized image private.
-
-[Manual install and recovery](INSTALL.md) · [Audio and captions](MEDIA.md)
+[Personal Wi-Fi and SSH setup](INSTALL.md) · [Audio and captions](MEDIA.md)

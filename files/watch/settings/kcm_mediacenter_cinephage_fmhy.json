@@ -1,7 +1,7 @@
 {
     "KPlugin": {
-        "Name": "FMHY Services",
-        "Description": "Weekly streaming recommendations for Cinephage",
+        "Name": "Streaming Services",
+        "Description": "Choose services and manage weekly picks",
         "Icon": "video-television",
         "FormFactors": ["mediacenter"],
         "License": "MIT",

@@ -18,12 +18,9 @@
         ./modules/watch.nix
       ];
       hardware = ./hosts/cinephage/hardware-configuration.nix;
-      appliance = { config, ... }: {
+      appliance = {
         nixpkgs.pkgs = pkgs;
-        assertions = [{
-          assertion = config.users.users.cinephage.openssh.authorizedKeys.keyFiles != [ ];
-          message = "Add hosts/cinephage/authorized-keys with your public key(s) and use a path: flake reference.";
-        }];
+        nix.registry.nixpkgs.flake = nixpkgs;
       };
     in {
       nixosConfigurations.cinephage = lib.nixosSystem {

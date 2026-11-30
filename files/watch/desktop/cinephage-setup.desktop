@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Cinephage Setup
+Exec=cinephage-room setup
+Icon=preferences-system
+Categories=Settings;
+Terminal=false
