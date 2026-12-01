@@ -1,4 +1,4 @@
-{ pkgs, modules }:
+{ pkgs, modules, readmeScreenshots ? false }:
 
 let
   services = builtins.fromJSON (builtins.readFile ../files/watch/services.json);
@@ -6,20 +6,26 @@ let
   initialCount = builtins.length seed.services
     + builtins.length (builtins.filter (app: app.watch && (app.defaultVisible or true)) services);
 in pkgs.testers.runNixOSTest {
-  name = "cinephage-tv-session";
+  name = if readmeScreenshots then "cinephage-readme-screenshots" else "cinephage-tv-session";
   enableOCR = true;
   nodes.tv = { lib, ... }: {
     imports = modules;
-    virtualisation.memorySize = 3072;
-    virtualisation.cores = 2;
+    virtualisation.memorySize = if readmeScreenshots then 4096 else 3072;
+    virtualisation.cores = 4;
+    # Give the Wayland compositor a widescreen DRM output in headless QEMU.
+    virtualisation.qemu.options = [ "-device virtio-vga,xres=1600,yres=900" ];
+    environment.sessionVariables.QT_QUICK_BACKEND = "software";
     # The clean-home check exercises the shipped menu without contacting a live feed.
     systemd.user.timers.cinephage-fmhy-refresh.wantedBy = lib.mkForce [ ];
   };
 
   testScript = ''
     from datetime import timedelta
+    import os
     from shlex import quote
 
+    # The OCR driver already compares several frames in parallel.
+    os.environ["OMP_THREAD_LIMIT"] = "1"
     start_all()
     tv.wait_for_unit("multi-user.target")
 
@@ -49,11 +55,13 @@ in pkgs.testers.runNixOSTest {
     tv.send_key("down")
     tv.send_key("ret")
     tv.wait_for_text("Choose your services", timeout=timedelta(seconds=30))
+    tv.screenshot("services")
     tv.send_key("right")
     tv.send_key("ret")
     tv.wait_for_text("Ready to watch", timeout=timedelta(seconds=30))
     tv.send_key("ret")
     tv.wait_until_succeeds("test -s /home/cinephage/.config/cinephage/setup-complete")
+    tv.send_key("meta_l-h")
     tv.wait_for_text("Your space", timeout=timedelta(seconds=90))
     tv.screenshot("homescreen")
 
@@ -61,7 +69,16 @@ in pkgs.testers.runNixOSTest {
     tv.send_key("ret")
     tv.wait_until_succeeds("pgrep -u cinephage -f 'firefox.*--kiosk'", timeout=timedelta(seconds=60))
     tv.wait_until_succeeds("test -e /home/cinephage/.mozilla/firefox/po478ab7.bigscreen/prefs.js")
-    tv.wait_for_text("Netflix", timeout=timedelta(seconds=90))
-    tv.screenshot("watch")
+    ${if readmeScreenshots then ''
+      # Render the initialized kiosk page in Firefox at the guest display size.
+      # Headless capture also works with virtual GPUs without a WebRender framebuffer.
+      tv.succeed(desktop("mkdir -p /tmp/readme-firefox && firefox-esr --headless --no-remote "
+                         "--profile /tmp/readme-firefox --window-size 1600,900 "
+                         f"--screenshot /tmp/watch.png file://{portal}"))
+      tv.copy_from_machine("/tmp/watch.png")
+    '' else ''
+      tv.wait_for_text("Netflix", timeout=timedelta(seconds=90))
+      tv.screenshot("watch")
+    ''}
   '';
 }

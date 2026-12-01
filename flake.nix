@@ -37,6 +37,10 @@
           );
         } ];
       };
+      packages.${system}.readme-screenshots = import ./tests/tv-session.nix {
+        inherit pkgs modules;
+        readmeScreenshots = true;
+      };
       checks.${system} = {
         recovery = import ./tests/recovery.nix { inherit pkgs; };
         tv-session = import ./tests/tv-session.nix { inherit pkgs modules; };

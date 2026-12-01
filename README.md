@@ -1,34 +1,51 @@
 # Cinephage
 
-Turn a spare PC into a streaming box.
+Turn a spare PC into a streaming box for finding a movie, picking a provider, and resuming an episode from the couch. [Build and flash it](#getting-started).
 
-![Cinephage project cover: tv launcher](.github/images/readme-hero.svg)
+[![Open GitHub issues](https://img.shields.io/github/issues/Pop101/Cinephage?style=flat-square)](https://github.com/Pop101/Cinephage/issues)
+
+![Cinephage project cover showing a TV launcher](.github/images/readme-hero.svg)
 
 ## Table of Contents
 
+- [Overview](#overview)
 - [Technologies](#technologies)
-- [Using Cinephage](#using-cinephage)
-- [Setup](#setup)
+- [Getting Started](#getting-started)
+- [Usage](#usage)
+- [Screenshots](#screenshots)
+
+## Overview
+
+Cinephage boots straight into Plasma Bigscreen. Use a keyboard or controller to open your streaming services, browse the weekly picks, or search for a title across providers. Sign in directly with each provider. Cinephage saves your viewing history on the box.
 
 ## Technologies
 
-- [NixOS](https://nixos.org/)
-- [Plasma Bigscreen](https://invent.kde.org/plasma/plasma-bigscreen)
-- [PipeWire](https://pipewire.org/)
-- [Firefox](https://www.mozilla.org/firefox/)
+- [NixOS](https://nixos.org/) manages the system, updates, and rollbacks.
+- [Plasma Bigscreen](https://invent.kde.org/plasma/plasma-bigscreen) provides the TV launcher.
+- [Firefox](https://www.mozilla.org/firefox/) plays web streams with uBlock Origin and SponsorBlock.
+- [PipeWire](https://pipewire.org/) routes audio for Night Listening and live captions.
 
-## Using Cinephage
-
-- **Watch from the couch.** Pick your streaming services and revisit weekly picks. Firefox includes uBlock Origin and SponsorBlock. Live captions and Night Listening work across apps.
-- **Pick up a title.** On Home, select a Recently viewed card marked **Resume at** to pick up at the saved time. On sites that require it, press Play first. Other cards reopen the title. History stays on the box.
-- **Find a movie or show.** Open Bigscreen Search, type the title, then choose **Search movies and TV on JustWatch**. Select a provider offer to open that title in Firefox. Change the two-letter country code for regional offers.
-- **Make it yours.** Open Settings → Streaming Services to change the lineup. TV Store features media apps and opens the full catalog.
-- **Update the box.** Open Updates & Recovery to check for a new version, restart into it, or roll back.
-
-## Setup
+## Getting Started
 
 1. On an x86-64 Linux Nix builder with KVM and Python 3, run `python3 scripts/build-image.py`.
-2. Flash `cinephage.img` to the whole target drive. **This erases the drive.** Boot in UEFI mode with Secure Boot off.
-3. Follow the on-screen setup. Ethernet and Wi-Fi use DHCP. Sign in with your own streaming accounts.
+2. Flash `cinephage.img` to the target drive. **This erases the drive.** Boot in UEFI mode with Secure Boot off.
+3. Follow the on-screen setup, connect to Ethernet or Wi-Fi, and choose your services.
 
-[Market research](RESEARCH.md) · [Personal Wi-Fi and SSH setup](INSTALL.md) · [Audio and captions](MEDIA.md)
+## Usage
+
+- **Find a title.** Open Bigscreen Search, choose JustWatch, then select a provider to start watching. Change the country code for regional offers.
+- **Finish an episode.** Select a **Resume at** card in Recently viewed. Press Play if the site asks. Other cards reopen the title page.
+- **Change the lineup.** Show or hide services in Settings. Open TV Store for media apps or install a Nix package by name.
+- **Update or roll back.** Open Updates & Recovery to check for a release or restore the previous generation.
+
+[Market research](RESEARCH.md) · [Wi-Fi and SSH setup](INSTALL.md) · [Audio and captions](MEDIA.md)
+
+## Screenshots
+
+![Cinephage Home with favorite shortcuts](.github/screenshots/homescreen.png)
+
+| Watch | Choose your services |
+| --- | --- |
+| [![Watch with weekly picks and streaming services](.github/screenshots/watch.png)](.github/screenshots/watch.png) | [![Service picker with visibility checkboxes](.github/screenshots/services.png)](.github/screenshots/services.png) |
+
+Regenerate these from a clean TV session on the Linux builder with `bash scripts/rebuild-screenshots.sh`.
