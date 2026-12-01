@@ -10,6 +10,7 @@ from urllib.parse import parse_qsl, unquote, urlsplit, urlunsplit
 
 from fmhy_refresh import atomic_write
 
+SECOND = 1_000_000
 LIMIT = 24
 MEDIA = {".mkv", ".mp4", ".m4v", ".webm", ".avi", ".mov", ".mpg", ".mpeg", ".ts", ".ogv",
          ".wmv", ".m2ts", ".mp3", ".m4a", ".ogg", ".opus", ".flac", ".wav", ".aac"}
@@ -127,6 +128,29 @@ def recent_files(bookmarks):
     return entries
 
 
+def valid_progress(position, duration):
+    return type(position) is int and type(duration) is int and 0 < position < duration < 2**63
+
+
+def same_duration(first, second):
+    # Media backends can round differently on reopen. A trailer or preroll
+    # at the same page URL must not replace or receive the episode bookmark.
+    return (type(second) is int and 0 < second < 2**63 and
+            abs(first - second) <= min(10 * SECOND, max(SECOND, first // 100)))
+
+
+def outlasts_clip(position, duration, previous_duration):
+    # A preroll can be the first checkpoint on an episode page. Once a
+    # longer track plays beyond that entire clip it can take its place.
+    return duration > previous_duration and position > previous_duration
+
+
+def timestamp(position):
+    minutes, seconds = divmod(position // SECOND, 60)
+    hours, minutes = divmod(minutes, 60)
+    return f"{hours}:{minutes:02}:{seconds:02}" if hours else f"{minutes}:{seconds:02}"
+
+
 class History:
     def __init__(self, home):
         self.file = home / ".local/share/cinephage/recent-titles.json"
@@ -137,6 +161,11 @@ class History:
                 self.merge([(r["url"], r["title"], r["source"], r["seen"])
                             for r in rows if isinstance(r, dict) and r.keys() >= {"url", "title", "source", "seen"}],
                            persist=False)
+                saved = {r["url"]: r.get("progress") for r in rows if isinstance(r, dict) and isinstance(r.get("url"), str)}
+                for row in self.rows:
+                    progress = saved.get(row["url"])
+                    if isinstance(progress, dict) and valid_progress(progress.get("position"), progress.get("duration")):
+                        row["progress"] = {"position": progress["position"], "duration": progress["duration"]}
         except (OSError, ValueError):
             pass
 
@@ -150,9 +179,12 @@ class History:
                 continue
             if url in by_url and by_url[url]["seen"] > seen:
                 continue
-            by_url[url] = dict(url=url, title=title, source=source,
+            by_url[url] = dict(by_url.get(url, {}), url=url, title=title, source=source,
                                seen=seen, id=hashlib.sha256(url.encode()).hexdigest())
         rows = sorted(by_url.values(), key=lambda row: row["seen"], reverse=True)[:LIMIT]
+        return self.replace(rows, persist)
+
+    def replace(self, rows, persist=True):
         if rows == self.rows:
             return False
         if persist:
@@ -160,5 +192,23 @@ class History:
         self.rows = rows
         return True
 
+    def checkpoint(self, url, position, duration, *, exact=False):
+        row = next((r for r in self.rows if r["url"] == url), None)
+        if row is None or not (type(duration) is int and type(position) is int and 0 < position <= duration < 2**63):
+            return False
+        old = row.get("progress")
+        if old and not same_duration(old["duration"], duration) and not outlasts_clip(position, duration, old["duration"]):
+            return False
+        updated = row.copy()
+        if duration - position <= min(duration // 20, 5 * SECOND):
+            updated.pop("progress", None)
+        elif not exact and old and abs(position - old["position"]) < 4 * SECOND:
+            return False
+        else:
+            updated["progress"] = {"position": position, "duration": duration}
+        return self.replace([updated if item is row else item for item in self.rows])
+
     def cards(self):
-        return json.dumps([{k: r[k] for k in ("id", "title", "source")} for r in self.rows])
+        return json.dumps([dict(id=r["id"], title=r["title"], source=r["source"],
+                                resume=timestamp(r["progress"]["position"]) if "progress" in r else "")
+                           for r in self.rows])

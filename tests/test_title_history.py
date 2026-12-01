@@ -4,10 +4,11 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "files/watch/lib"))
 from fmhy_refresh import Paths
-from title_history import History, LIMIT, recent_files, recent_visits, services, target_url
+from title_history import History, LIMIT, SECOND, recent_files, recent_visits, services, target_url
 
 
 class TitleHistoryTest(unittest.TestCase):
@@ -46,7 +47,6 @@ class TitleHistoryTest(unittest.TestCase):
         self.assertEqual([(e[1], e[2]) for e in entries], [("Independent Film", "elsewhere.example"), ("Another Show", "Netflix"), ("Episode Two", "New FMHY")])
 
     def test_player_switches_episode_without_restarting(self):
-        from unittest.mock import Mock
         from gi.repository import GLib
         from recent_titles_service import Shelf
 
@@ -68,6 +68,88 @@ class TitleHistoryTest(unittest.TestCase):
         report("Playing", 1)
         report("Playing", 2)
         self.assertEqual([r["title"] for r in shelf.history.rows], ["Episode 2", "Episode 1"])
+
+    def test_bookmark_survives_rewind_places_refresh_and_restart(self):
+        history = History(self.home)
+        episode = "https://mirror.example/#/watch/show?episode=2"
+        history.merge([(episode, "Episode 2", "FMHY mirror", 1)])
+        history = History(self.home)  # An existing installation with URL-only history.
+        self.assertEqual(json.loads(history.cards())[0]["resume"], "")
+        self.assertTrue(history.checkpoint(episode, 3930 * SECOND, 7200 * SECOND))
+        self.assertEqual(json.loads(history.cards())[0]["resume"], "1:05:30")
+        self.assertFalse(history.checkpoint(episode, 3931 * SECOND, 7200 * SECOND))
+        self.assertTrue(history.checkpoint(episode, 3928 * SECOND, 7200 * SECOND, exact=True))
+        history.merge([(episode, "Updated episode title", "FMHY mirror", 2)])
+        history = History(self.home)
+        self.assertEqual(history.rows[0]["progress"]["position"], 3928 * SECOND)
+        self.assertFalse(history.checkpoint(episode, 10 * SECOND, 30 * SECOND))
+        self.assertTrue(history.checkpoint(episode, 7199 * SECOND, 7200 * SECOND))
+        self.assertNotIn("progress", History(self.home).rows[0])
+
+    def test_episode_can_replace_a_preroll_saved_on_first_visit(self):
+        history = History(self.home)
+        url = "https://mirror.example/watch/7"
+        history.merge([(url, "Episode 7", "FMHY mirror", 1)])
+        history.checkpoint(url, 3 * SECOND, 6 * SECOND)
+        self.assertTrue(history.checkpoint(url, 15 * SECOND, 3600 * SECOND))
+        self.assertEqual(history.rows[0]["progress"]["duration"], 3600 * SECOND)
+
+    def test_seek_waits_for_the_matching_episode_and_duration(self):
+        from recent_titles_service import PREFIX, ResumeRequest, Shelf
+
+        shelf = Shelf.__new__(Shelf)
+        shelf.history = History(self.home)
+        shelf.publish = Mock()
+        url = "https://mirror.example/watch/show?ep=7"
+        next_url = url.replace("ep=7", "ep=8")
+        shelf.history.merge([(url, "Episode 7", "FMHY mirror", 1)])
+        shelf.history.checkpoint(url, 1450 * SECOND, 3000 * SECOND)
+        shelf.pending = ResumeRequest(url, 1450 * SECOND, 3000 * SECOND, float("inf"))
+        player = Mock()
+
+        def report(link=url, duration=3000, position=0, seekable=True, status="Playing"):
+            meta = {"xesam:url": link, "mpris:trackid": "/track/1", "mpris:length": duration * SECOND}
+            player.get_cached_property.return_value.unpack.return_value = meta
+            shelf.position(PREFIX + "firefox.instance1", player, {
+                "Metadata": meta, "PlaybackStatus": status, "Position": position * SECOND, "CanSeek": seekable
+            }, exact=True)
+
+        report(next_url)
+        report(duration=30, position=8)
+        report(duration=0)
+        report(seekable=False)
+        report(status="Stopped")
+        player.call.assert_not_called()
+        report(status="Paused")
+        report()
+        player.call.assert_called_once()
+        method, args, *_ = player.call.call_args.args
+        self.assertEqual((method, args.unpack()), ("SetPosition", ("/track/1", 1450 * SECOND)))
+        self.assertEqual(History(self.home).rows[0]["progress"]["position"], 1450 * SECOND)
+        report(position=1451)
+        self.assertIsNone(shelf.pending)
+        report(position=528, status="Paused")
+        self.assertEqual(History(self.home).rows[0]["progress"]["position"], 528 * SECOND)
+
+    def test_local_resume_passes_time_and_original_filename_to_mpv(self):
+        from recent_titles_service import Shelf
+
+        shelf = Shelf.__new__(Shelf)
+        shelf.history = History(self.home)
+        shelf.remember = shelf.history.merge
+        shelf.launch_epoch = 0
+        file = self.home / "An Episode.mkv"
+        file.touch()
+        url = file.as_uri()
+        shelf.history.merge([(url, "An Episode", "Local media", 1)])
+        shelf.history.checkpoint(url, 125 * SECOND, 2000 * SECOND)
+        args, invocation = Mock(), Mock()
+        args.unpack.return_value = (shelf.history.rows[0]["id"],)
+        with patch("recent_titles_service.subprocess.run") as run:
+            shelf.handle(None, None, None, None, "Open", args, invocation)
+        self.assertEqual(run.call_args.args[0][-3:], ["--start=125.000000", "--", str(file)])
+        invocation.return_value.assert_called_once()
+        self.assertIsNone(shelf.pending)
 
     def test_a_generic_provider_label_does_not_become_a_title(self):
         history = History(self.home)

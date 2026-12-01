@@ -124,7 +124,7 @@ in
     wantedBy = [ "graphical-session.target" ];
     partOf = [ "graphical-session.target" ];
     unitConfig.ConditionUser = "cinephage";
-    path = [ pkgs.systemd pkgs.mpv browser ];
+    path = [ pkgs.systemd (pkgs.mpv.override { scripts = [ pkgs.mpvScripts.mpris ]; }) browser ];
     serviceConfig = {
       Type = "dbus";
       BusName = "org.cinephage.RecentTitles";

@@ -32,12 +32,13 @@ DelegateListView {
             ? cards.get(currentIndex).key : "";
         for (let i = 0; i < next.length; ++i) {
             const item = next[i];
+            const provider = item.resume ? qsTr("%1 · Resume at %2").arg(item.source).arg(item.resume) : item.source;
             let j = i;
             while (j < cards.count && cards.get(j).key !== item.id) ++j;
-            if (j === cards.count) cards.insert(i, {key: item.id, label: item.title, provider: item.source});
+            if (j === cards.count) cards.insert(i, {key: item.id, label: item.title, provider: provider});
             else {
                 if (j !== i) cards.move(j, i, 1);
-                cards.set(i, {key: item.id, label: item.title, provider: item.source});
+                cards.set(i, {key: item.id, label: item.title, provider: provider});
             }
         }
         if (cards.count > next.length) cards.remove(next.length, cards.count - next.length);
