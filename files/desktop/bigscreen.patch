@@ -134,7 +134,7 @@
 +    Rectangle {
 +        anchors.fill: parent
 +        z: -1
-+        color: "#101212"
++        color: "#111010"
 +    }
 +
 +    readonly property real leftMargin: Math.round(Math.max(24, width * 0.05))
@@ -636,7 +636,7 @@
 -    // TODO: use to tint background?
 -    readonly property color tileColor: imagePalette.useColors ? imagePalette.dominant : Kirigami.Theme.highlightColor
 +    readonly property color tileColor: imagePalette.useColors
-+        ? Kirigami.ColorUtils.tintWithAlpha("#1c201e", imagePalette.dominant, 0.22) : "#1c201e"
++        ? Kirigami.ColorUtils.tintWithAlpha("#1f1d1c", imagePalette.dominant, 0.22) : "#1f1d1c"
 +
 +    Accessible.description: running ? i18n("Running") : subtitle
 
@@ -801,7 +801,7 @@
 -    desk.writeConfig("SlideInterval", 480);
 -    desk.writeConfig("SlidePaths", "/usr/share/wallpapers/");
 +    desk.currentConfigGroup = new Array("Wallpaper","org.kde.color","General");
-+    desk.writeConfig("Color", "16,18,18");
++    desk.writeConfig("Color", "17,16,16");
 
     if (j == 0) {
          // Add meta to home default shortcut

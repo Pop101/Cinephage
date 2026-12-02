@@ -1,0 +1,57 @@
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherHome.qml
+@@ -60,7 +60,7 @@
+     readonly property var visibleSections: {
+         const rows = [];
+         for (const child of launcherHomeColumn.children) {
+-            if (child instanceof DelegateListView && child.visible) rows.push(child);
++            if ((child === lastPlayed || child instanceof DelegateListView) && child.visible) rows.push(child);
+         }
+         return rows;
+     }
+@@ -201,6 +201,18 @@
+         }
+
+         spacing: Kirigami.Units.gridUnit * 2.5
++
++        LastPlayed {
++            id: lastPlayed
++            Layout.fillWidth: true
++            Layout.preferredHeight: implicitHeight
++            opacity: root.sectionOpacity(lastPlayed)
++            navigationUp: root.adjacentSection(lastPlayed, -1)
++            navigationDown: root.adjacentSection(lastPlayed, 1)
++            onActiveFocusChanged: if (activeFocus)
++                launcherHomeColumn.currentSection = lastPlayed
++            onOpenTitle: key => titleHistory.open(key)
++        }
+
+         DelegateListView {
+             id: favAppsView
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/HomeScreen.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/HomeScreen.qml
+@@ -44,7 +44,10 @@
+             }
+             StateChangeScript {
+                 script: Qt.callLater(function() {
+-                    if (root.Window.active) launcher.forceActiveFocus();
++                    if (root.Window.active) {
++                        launcher.forceActiveFocus();
++                        launcher.activateAppView();
++                    }
+                 })
+             }
+         },
+--- a/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherMenu.qml
++++ b/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/LauncherMenu.qml
+@@ -33,6 +33,10 @@
+         // TODO: show options
+     }
+
++    function activateAppView() {
++        launcherHome.activateAppView();
++    }
++
+     onActiveFocusChanged: {
+         if (activeFocus && !launcherHome.activeFocus) {
+             launcherHome.activateAppView();

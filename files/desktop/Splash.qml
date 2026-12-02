@@ -4,7 +4,7 @@ import QtQuick
 Rectangle {
     id: root
     property int stage
-    color: "#101212"
+    color: "#111010"
 
     Text {
         id: wordmark

@@ -14,9 +14,9 @@ Item {
         height: root.control.cardHeight
         readonly property int inset: Math.round(Math.min(24, Math.max(12, width * 0.065)))
         radius: 10
-        color: root.control.isCurrent ? "#2d3831" : (root.control.hovered ? "#282e2a" : root.control.tileColor)
+        color: root.control.isCurrent ? "#3a2e24" : (root.control.hovered ? "#2d2825" : root.control.tileColor)
         border.width: root.control.isCurrent ? 3 : 0
-        border.color: "#a8edba"
+        border.color: "#f6c177"
         Behavior on color { ColorAnimation { duration: 120 } }
 
         // A lifted favorite keeps its focus cue during reordering.
@@ -45,7 +45,7 @@ Item {
                 id: illustration
                 anchors.fill: parent
                 shortcutId: root.control.shortcutId
-                ink: root.control.isCurrent ? "#a8edba" : "#b0beb6"
+                ink: root.control.isCurrent ? "#f6c177" : "#c1b6ac"
             }
             Kirigami.Icon {
                 anchors.left: parent.left
@@ -106,7 +106,7 @@ Item {
                     text: visible ? root.control.subtitle : ""
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    color: "#b6c2bb"
+                    color: "#c1b6ac"
                     font.family: "Inter"
                     font.pixelSize: Math.max(14, Math.round(card.width * 0.053))
                 }
@@ -120,7 +120,7 @@ Item {
             anchors.rightMargin: card.inset
             visible: root.control.running
             text: i18n("Running")
-            color: "#c4d8c8"
+            color: "#d8c9b9"
             font.pixelSize: 14
         }
 
@@ -134,7 +134,7 @@ Item {
             height: 3
             radius: 1.5
             visible: root.control.pressedFactor > 0.25
-            color: "#a8edba"
+            color: "#f6c177"
         }
     }
 }

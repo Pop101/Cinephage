@@ -11,7 +11,7 @@ Controls.Label {
     textFormat: Text.PlainText
     horizontalAlignment: Text.AlignRight
     elide: Text.ElideRight
-    color: "#cdd1cb"
+    color: "#c1b6ac"
     font.family: "Inter"
     font.weight: Font.DemiBold
 

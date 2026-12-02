@@ -21,6 +21,7 @@ in pkgs.testers.runNixOSTest {
 
   testScript = ''
     from datetime import timedelta
+    import json
     import os
     from shlex import quote
 
@@ -51,6 +52,14 @@ in pkgs.testers.runNixOSTest {
     assert tv.succeed(state).strip() == "b false"
     tv.wait_until_succeeds(desktop("busctl --user status org.kde.biglauncher"))
     tv.wait_until_succeeds(desktop("! systemctl --user is-active --quiet plasma-ksplash.service"))
+    ${pkgs.lib.optionalString readmeScreenshots ''
+      history = "/home/cinephage/.local/share/cinephage/recent-titles.json"
+      example = [{"url": "file:///home/cinephage/The%20Night%20Train.mkv",
+                  "title": "The Night Train", "source": "Local media", "seen": 1, "played": 1,
+                  "progress": {"position": 1394000000, "duration": 5400000000}}]
+      tv.succeed(desktop(f"printf %s {quote(json.dumps(example))} > {history} && "
+                         "systemctl --user restart cinephage-recent-titles.service"))
+    ''}
     tv.wait_for_text("Connect your TV", timeout=timedelta(seconds=90))
     tv.send_key("down")
     tv.send_key("ret")
@@ -62,8 +71,13 @@ in pkgs.testers.runNixOSTest {
     tv.send_key("ret")
     tv.wait_until_succeeds("test -s /home/cinephage/.config/cinephage/setup-complete")
     tv.send_key("meta_l-h")
-    tv.wait_for_text("Your space", timeout=timedelta(seconds=90))
+    tv.wait_for_text("${if readmeScreenshots then "The Night Train" else "Your space"}",
+                     timeout=timedelta(seconds=90))
     tv.screenshot("homescreen")
+    ${pkgs.lib.optionalString readmeScreenshots ''
+      tv.send_key("down")
+      tv.wait_for_text("Your space", timeout=timedelta(seconds=60))
+    ''}
 
     # Watch is the first saved favorite. Select it with the remote's OK key.
     tv.send_key("ret")

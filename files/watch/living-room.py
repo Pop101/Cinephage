@@ -3,10 +3,11 @@ from pathlib import Path
 import re
 import sys
 
-from PySide6.QtCore import QEvent, QProcess, Qt, QTimer
+from PySide6.QtCore import QEvent, QProcess, QSize, Qt, QTimer
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-    QPushButton, QVBoxLayout, QWidget,
+    QPushButton, QHBoxLayout, QVBoxLayout, QWidget,
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
@@ -40,7 +41,7 @@ class Room(QWidget):
         self.address_timer.timeout.connect(self.update_address)
         self.setWindowTitle({"store": "TV Store", "services": "Manage Services", "recovery": "Updates & Recovery"}.get(mode, "Cinephage Setup"))
         outer = QVBoxLayout(self)
-        outer.setContentsMargins(48, 32, 48, 32)
+        outer.setContentsMargins(64, 38, 64, 36)
         self.body = QWidget()
         outer.addWidget(self.body)
         self.status = QLabel()
@@ -48,12 +49,14 @@ class Room(QWidget):
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         outer.addWidget(self.status)
         self.setStyleSheet("""
-            QWidget { background: #101413; color: #f0f4ef; font: 22px Inter, sans-serif; }
-            QLabel#heading { font-size: 40px; font-weight: bold; }
-            QPushButton, QListWidget, QLineEdit { background: #202824; padding: 8px; border: 2px solid #455349; }
-            QPushButton:focus, QListWidget:focus, QLineEdit:focus { border-color: #a8edba; }
-            QListWidget::item { padding: 6px; }
-            QListWidget::item:selected { background: #a8edba; color: #102119; }
+            QWidget { background: #111010; color: #f5f6f2; font: 22px Inter, sans-serif; }
+            QLabel#heading { font-size: 56px; font-weight: bold; }
+            QPushButton, QLineEdit { background: #1f1d1c; padding: 12px 18px; border: 2px solid transparent; border-radius: 8px; }
+            QListWidget { background: #111010; border: 0; outline: none; }
+            QPushButton:focus, QLineEdit:focus { background: #3a2e24; border-color: #f6c177; }
+            QListWidget::item { background: #1f1d1c; padding: 10px 15px; border: 2px solid transparent; border-radius: 8px; }
+            QListWidget::item:hover { background: #2d2825; }
+            QListWidget::item:selected { background: #3a2e24; border-color: #f6c177; color: #f5f6f2; }
         """)
         if mode == "recovery":
             self.maintenance_timer = QTimer(self)
@@ -76,19 +79,21 @@ class Room(QWidget):
         old.hide()
         old.deleteLater()
         self.column = QVBoxLayout(self.body)
+        self.column.setSpacing(12)
         title_label = QLabel(title)
         title_label.setObjectName("heading")
         self.column.addWidget(title_label)
         caption = QLabel(hint)
         caption.setWordWrap(True)
+        caption.setStyleSheet("color: #c1b6ac; font-size: 18px;")
         self.column.addWidget(caption)
         self.status.clear()
         self.listing = None
 
-    def button(self, name, action):
+    def button(self, name, action, layout=None):
         button = QPushButton(name)
         button.clicked.connect(action)
-        self.column.addWidget(button)
+        (layout or self.column).addWidget(button)
         return button
 
     def listing_widget(self):
@@ -135,6 +140,9 @@ class Room(QWidget):
         search.setAccessibleName("Find a service")
         self.column.addWidget(search)
         listing = self.listing_widget()
+        listing.setSpacing(3)
+        listing.setIconSize(QSize(32, 32))
+
         def filter_services(query):
             for index in range(listing.count()):
                 item = listing.item(index)
@@ -142,26 +150,36 @@ class Room(QWidget):
             listing.setCurrentItem(next((listing.item(i) for i in range(listing.count())
                                          if not listing.item(i).isHidden()), None))
         search.textChanged.connect(filter_services)
-        def option(key, label):
+        def option(key, label, icon=None):
             item = QListWidgetItem(listing)
             item.setData(Qt.ItemDataRole.UserRole, key)
             item.setText(label)
+            if icon:
+                item.setIcon(QIcon(str(icon)))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if visible(key, self.choices) else Qt.CheckState.Unchecked)
         option("weekly", "Weekly picks  ·  Show the rotating collection")
         for pick in load_manifest(self.paths)["services"]:
-            option("weekly/" + pick["id"], "Weekly picks  ·  " + pick["name"])
+            option("weekly/" + pick["id"], pick["name"] + "  ·  Weekly picks",
+                   self.paths.icons / (pick["id"] + ".png"))
         for app in sorted(CATALOG, key=lambda a: (a["group"], a["name"].casefold())):
-            label = app["group"] + "  ·  " + app["name"]
+            label = app["name"] + "  ·  " + app["group"]
             if app.get("playbackNote"):
                 label += "  (" + app["playbackNote"] + ")"
-            option(app["id"], label)
+            icon = ICON_ROOT / ("cinephage-favicon-" + app["id"] + ".png")
+            option(app["id"], label, icon if icon.is_file() else icon.with_suffix(".svg"))
         listing.itemChanged.connect(lambda item: self.edits.update({
             item.data(Qt.ItemDataRole.UserRole): item.checkState() == Qt.CheckState.Checked}))
         listing.setCurrentRow(0)
         listing.setFocus()
-        self.save_button = self.button("Save and continue" if self.mode != "services" else "Save", self.save_services)
-        self.button("Back", self.back)
+        footer = QHBoxLayout()
+        footer.addStretch()
+        self.column.addLayout(footer)
+        back = self.button("Back", self.back, footer)
+        self.save_button = self.button("Save and continue" if self.mode != "services" else "Save",
+                                       self.save_services, footer)
+        self.setTabOrder(listing, self.save_button)
+        self.setTabOrder(self.save_button, back)
 
     def save_services(self):
         try:

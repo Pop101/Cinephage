@@ -26,9 +26,10 @@ let
     patch --fuzz=0 --directory="$out" -p1 < ${src}/service-visibility.patch
     patch --fuzz=0 --directory="$out" -p1 < ${src}/global-search.patch
     patch --fuzz=0 --directory="$out" -p1 < ${src}/recent-titles.patch
+    patch --fuzz=0 --directory="$out" -p1 < ${src}/last-played.patch
     cp ${src}/{JustWatch.js,JustWatchResults.qml} "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/search/"
     cp ${categoryScript} "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/AppCategories.js"
-    cp ${src}/{LocalAddress,RecentTitles}.qml "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/"
+    cp ${src}/{LastPlayed,LocalAddress,RecentTitles}.qml "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/"
     cp ${src}/{HomeCard,ShortcutArt}.qml \
       "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/delegates/"
     cp ${src}/Splash.qml "$out/look-and-feel/org.kde.plasma.bigscreen/contents/splash/Splash.qml"

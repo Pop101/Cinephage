@@ -1,11 +1,11 @@
 :root {
   color-scheme: dark;
   font-family: Inter, "Noto Sans", system-ui, sans-serif;
-  --background: #101212;
-  --surface: #1c201e;
-  --hover: #292e2b;
+  --background: #111010;
+  --surface: #1f1d1c;
+  --hover: #2d2825;
   --text: #f4f4ed;
-  --accent: #a8edba;
+  --accent: #f6c177;
   --gap: clamp(12px, 1vw, 20px);
   color: var(--text);
   background-color: var(--background);
@@ -38,7 +38,7 @@ h2 {
 
 .service-section + .service-section { margin-block-start: clamp(26px, 4vh, 52px); }
 .service-section h2 { margin-block-end: clamp(12px, 1.35vh, 19px); }
-.empty { margin: 0; color: #b6beb9; font-size: clamp(17px, 1.2vw, 23px); }
+.empty { margin: 0; color: #c1b6ac; font-size: clamp(17px, 1.2vw, 23px); }
 .lane { display: grid; gap: var(--gap); }
 .recents .lane {
   --columns: 5;
@@ -46,7 +46,7 @@ h2 {
   grid-auto-columns: calc((100% - (var(--columns) - 1) * var(--gap)) / var(--columns));
   overflow-x: auto;
   scrollbar-width: thin;
-  scrollbar-color: #555e58 var(--background);
+  scrollbar-color: #645955 var(--background);
 }
 .library .lane { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 

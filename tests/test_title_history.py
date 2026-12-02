@@ -68,6 +68,7 @@ class TitleHistoryTest(unittest.TestCase):
         report("Playing", 1)
         report("Playing", 2)
         self.assertEqual([r["title"] for r in shelf.history.rows], ["Episode 2", "Episode 1"])
+        self.assertEqual(History(self.home).hero()["title"], "Episode 2")
 
     def test_bookmark_survives_rewind_places_refresh_and_restart(self):
         history = History(self.home)
@@ -150,6 +151,43 @@ class TitleHistoryTest(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][-3:], ["--start=125.000000", "--", str(file)])
         invocation.return_value.assert_called_once()
         self.assertIsNone(shelf.pending)
+
+    def test_hero_follows_playback_across_visits_and_restart(self):
+        history = History(self.home)
+        episode = "https://tv.test/watch/7"
+        art = "https://image.tmdb.org/t/p/w500/cover.jpg"
+        history.merge([(episode, "Night Train — Episode 7", "TV", 1)], played=True, art=art)
+        history.checkpoint(episode, 13 * SECOND, 120 * SECOND)
+        history.merge([(episode, "Generic player title", "TV", 2)] +
+                      [(f"https://tv.test/watch/{n}", f"Other title {n}", "TV", 3 + n)
+                       for n in range(10, 10 + LIMIT)])
+        hero = History(self.home).hero()
+        self.assertEqual(hero["title"], "Night Train — Episode 7")
+        self.assertEqual(hero["resume"], "0:13")
+        self.assertEqual(hero["art"], art)
+        history.merge([("https://tv.test/films/2", "Next film", "TV", 1000)], played=True)
+        self.assertEqual(History(self.home).hero()["title"], "Next film")
+
+    def test_poster_lookup_uses_series_name_and_rejects_ambiguous_matches(self):
+        from poster_art import lookup_poster
+
+        art = "https://posters.movieposterdb.com/s_poster.jpg?k=mpdb_pk_fixture"
+        credit = "https://movieposterdb.com/night-train-tt1234567"
+        result = {"status": "matched", "score": 0.95,
+                  "movie": {"url": credit, "primary_poster": {"url": art}}}
+        with patch("poster_art.http.client.HTTPSConnection") as client:
+            connection = client.return_value
+            response = connection.getresponse.return_value
+            response.status = 200
+            response.read.return_value = json.dumps({"data": [result]}).encode()
+            self.assertEqual(lookup_poster("Night Train — S01E07", "mpdb_pk_fixture"), (art, credit))
+            _, path, payload, headers = connection.request.call_args.args
+            self.assertEqual(path, "/api/embed/v1/resolve?source=cinephage")
+            self.assertEqual(json.loads(payload)["items"], [{"q": "Night Train"}])
+            self.assertEqual(headers["Authorization"], "Bearer mpdb_pk_fixture")
+            result["status"] = "ambiguous"
+            response.read.return_value = json.dumps({"data": [result]}).encode()
+            self.assertEqual(lookup_poster("Night Train", "mpdb_pk_fixture"), ("", ""))
 
     def test_a_generic_provider_label_does_not_become_a_title(self):
         history = History(self.home)

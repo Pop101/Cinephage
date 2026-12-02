@@ -145,6 +145,20 @@ def outlasts_clip(position, duration, previous_duration):
     return duration > previous_duration and position > previous_duration
 
 
+def player_art(raw):
+    if not isinstance(raw, str) or len(raw) > 2048:
+        return ""
+    try:
+        url = urlsplit(raw)
+        host = url.hostname or ""
+        trusted = host == "image.tmdb.org" or host.endswith((".ytimg.com", ".nflximg.net", ".nflximg.com"))
+        if url.scheme == "https" and trusted and url.username is None and url.port in (443, None):
+            return urlunsplit(("https", host, url.path, "", ""))
+    except ValueError:
+        pass
+    return ""
+
+
 def timestamp(position):
     minutes, seconds = divmod(position // SECOND, 60)
     hours, minutes = divmod(minutes, 60)
@@ -161,15 +175,21 @@ class History:
                 self.merge([(r["url"], r["title"], r["source"], r["seen"])
                             for r in rows if isinstance(r, dict) and r.keys() >= {"url", "title", "source", "seen"}],
                            persist=False)
-                saved = {r["url"]: r.get("progress") for r in rows if isinstance(r, dict) and isinstance(r.get("url"), str)}
+                saved = {r["url"]: r for r in rows if isinstance(r, dict) and isinstance(r.get("url"), str)}
                 for row in self.rows:
-                    progress = saved.get(row["url"])
+                    previous = saved.get(row["url"], {})
+                    if type(previous.get("played")) is int and previous["played"] > 0:
+                        row["played"] = previous["played"]
+                        row["art"] = player_art(previous.get("art"))
+                    progress = previous.get("progress")
                     if isinstance(progress, dict) and valid_progress(progress.get("position"), progress.get("duration")):
                         row["progress"] = {"position": progress["position"], "duration": progress["duration"]}
+                        # Older versions only proved playback by saving a position.
+                        row.setdefault("played", row["seen"])
         except (OSError, ValueError):
             pass
 
-    def merge(self, entries, persist=True):
+    def merge(self, entries, persist=True, *, played=False, art=""):
         by_url = {r["url"]: r for r in self.rows}
         for raw, title, source, seen in entries:
             url = target_url(raw)
@@ -177,12 +197,20 @@ class History:
             title = display_title(title, source)
             if not url or not title or not isinstance(seen, int):
                 continue
-            if url in by_url and by_url[url]["seen"] > seen:
+            old = by_url.get(url, {})
+            if old.get("seen", 0) > seen and not played:
                 continue
-            by_url[url] = dict(by_url.get(url, {}), url=url, title=title, source=source,
-                               seen=seen, id=hashlib.sha256(url.encode()).hexdigest())
-        rows = sorted(by_url.values(), key=lambda row: row["seen"], reverse=True)[:LIMIT]
-        return self.replace(rows, persist)
+            patch = {"played": seen, "art": art or old.get("art", "")} if played else {}
+            if old.get("played"):
+                title = old["title"] if not played else title
+            by_url[url] = dict(old, url=url, title=title, source=source, **patch,
+                               seen=max(seen, old.get("seen", 0)), id=hashlib.sha256(url.encode()).hexdigest())
+        rows = sorted(by_url.values(), key=lambda row: row["seen"], reverse=True)
+        latest = max(rows, key=lambda row: row.get("played", 0), default={})
+        keep = rows[:LIMIT]
+        if latest.get("played") and latest not in keep:
+            keep[-1] = latest
+        return self.replace(keep, persist)
 
     def replace(self, rows, persist=True):
         if rows == self.rows:
@@ -207,6 +235,13 @@ class History:
         else:
             updated["progress"] = {"position": position, "duration": duration}
         return self.replace([updated if item is row else item for item in self.rows])
+
+    def hero(self):
+        row = max(self.rows, key=lambda item: item.get("played", 0), default={})
+        if not row.get("played"):
+            return {}
+        return dict(id=row["id"], title=row["title"], source=row["source"], art=row.get("art", ""),
+                    resume=timestamp(row["progress"]["position"]) if "progress" in row else "")
 
     def cards(self):
         return json.dumps([dict(id=r["id"], title=r["title"], source=r["source"],

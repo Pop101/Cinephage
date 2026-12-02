@@ -1,5 +1,7 @@
 """Publish the Bigscreen title shelf on the local user's session bus."""
 from dataclasses import dataclass
+import json
+from threading import Thread
 from pathlib import Path
 import shutil
 import sqlite3
@@ -9,7 +11,8 @@ from urllib.parse import unquote, urlsplit
 
 from gi.repository import Gio, GLib
 from fmhy_refresh import Paths
-from title_history import (SECOND, History, hostname, outlasts_clip, recent_files, recent_visits,
+from poster_art import lookup_poster, poster_key
+from title_history import (SECOND, History, hostname, outlasts_clip, player_art, recent_files, recent_visits,
                            same_duration, services, target_url)
 
 NAME = "org.cinephage.RecentTitles"
@@ -19,6 +22,7 @@ PLAYER_PATH = "/org/mpris/MediaPlayer2"
 PREFIX = "org.mpris.MediaPlayer2."
 XML = f"""<node><interface name="{NAME}">
   <property name="Cards" type="s" access="read"/>
+  <property name="Hero" type="s" access="read"/>
   <method name="RememberOffer"><arg type="s" direction="in"/><arg type="s" direction="in"/><arg type="s" direction="in"/></method>
   <method name="Open"><arg name="id" type="s" direction="in"/></method>
 </interface></node>"""
@@ -38,6 +42,9 @@ class Shelf:
     def __init__(self, bus, home):
         self.bus = bus
         self.history = History(home)
+        self.poster_key_file = home / ".config/cinephage/movieposterdb-key"
+        self.poster_results = {}
+        self.poster_loading = False
         self.paths = Paths(home)
         self.profile = home / ".mozilla/firefox/po478ab7.bigscreen"
         self.providers = services(self.paths)
@@ -59,21 +66,55 @@ class Shelf:
             if name.startswith(PREFIX):
                 self.attach(name)
         self.visits()
+        self.fetch_poster()
         GLib.timeout_add_seconds(20, self.visits)
         GLib.timeout_add_seconds(2, self.poll_positions)
 
     def property(self, connection, sender, path, interface, prop):
-        return GLib.Variant("s", self.history.cards())
+        return self.snapshot()[prop]
 
-    def remember(self, entries):
-        before = self.history.cards()
-        if self.history.merge(entries):
+    def snapshot(self):
+        hero = self.history.hero()
+        if hero:
+            art, credit = self.poster_results.get(hero["title"], ("", ""))
+            if art:
+                hero.update(art=art, credit=credit)
+        return {"Cards": GLib.Variant("s", self.history.cards()),
+                "Hero": GLib.Variant("s", json.dumps(hero))}
+
+    def remember(self, entries, **metadata):
+        before = self.snapshot()
+        if self.history.merge(entries, **metadata):
             self.publish(before)
+            self.fetch_poster()
 
     def publish(self, before):
-        if self.history.cards() != before:
+        changed = {name: value for name, value in self.snapshot().items() if before[name] != value}
+        if changed:
             self.bus.emit_signal(None, PATH, "org.freedesktop.DBus.Properties", "PropertiesChanged",
-                                 GLib.Variant("(sa{sv}as)", (NAME, {"Cards": GLib.Variant("s", self.history.cards())}, [])))
+                                 GLib.Variant("(sa{sv}as)", (NAME, changed, [])))
+
+    def fetch_poster(self):
+        hero = self.history.hero()
+        title = hero.get("title")
+        if not title or title in self.poster_results or self.poster_loading:
+            return
+        key = poster_key(self.poster_key_file)
+        if not key:
+            return
+        self.poster_loading = True
+
+        def finished(result):
+            before = self.snapshot()
+            if len(self.poster_results) >= 24:
+                self.poster_results.pop(next(iter(self.poster_results)))
+            self.poster_results[title] = result
+            self.poster_loading = False
+            self.publish(before)
+            self.fetch_poster()
+            return False
+
+        Thread(target=lambda: GLib.idle_add(finished, lookup_poster(title, key)), daemon=True).start()
 
     def visits(self):
         self.providers = services(self.paths)
@@ -195,7 +236,7 @@ class Shelf:
             elif not outlasts_clip(position, duration, request.duration):
                 return
             self.pending = None
-        before = self.history.cards()
+        before = self.snapshot()
         if self.history.checkpoint(url, position, duration, exact=exact):
             self.publish(before)
 
@@ -242,10 +283,11 @@ class Shelf:
             source = "Local media"
         else:
             source = self.providers.get(hostname(url), hostname(url))
-        if not title or self.active.get(name) == (url, title):
+        art = player_art(meta.get("mpris:artUrl"))
+        if not title or self.active.get(name) == (url, title, art):
             return
-        self.active[name] = (url, title)
-        self.remember([(url, title, source, time.time_ns() // 1000)])
+        self.active[name] = (url, title, art)
+        self.remember([(url, title, source, time.time_ns() // 1000)], played=True, art=art)
 
     def handle(self, connection, sender, path, interface, method, args, invocation):
         try:
