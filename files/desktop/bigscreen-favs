@@ -19,26 +19,6 @@ categories=AudioVideo;Player;Audio;Music;
 startupNotify=false
 
 [Favs][2]
-storageId=cinephage-subtitles.desktop
-entryPath=cinephage-subtitles show
-desktopPath=/run/current-system/sw/share/applications/cinephage-subtitles.desktop
-name=Live Captions
-comment=Live captions in the Windows-key menu
-icon=preferences-desktop-display
-categories=Utility;Accessibility;
-startupNotify=false
-
-[Favs][3]
-storageId=cinephage-audio-modes.desktop
-entryPath=cinephage-subtitles audio
-desktopPath=/run/current-system/sw/share/applications/cinephage-audio-modes.desktop
-name=Audio Modes
-comment=Select Off, Night Listening, or Pure Music
-icon=audio-volume-medium
-categories=Settings;AudioVideo;Audio;
-startupNotify=false
-
-[Favs][4]
 storageId=cinephage-settings.desktop
 entryPath=/home/cinephage/.local/bin/cinephage-settings
 desktopPath=/run/current-system/sw/share/applications/cinephage-settings.desktop
@@ -48,7 +28,7 @@ icon=settings-configure
 categories=Settings;DesktopSettings;
 startupNotify=false
 
-[Favs][5]
+[Favs][3]
 storageId=cinephage-store.desktop
 entryPath=cinephage-room store
 desktopPath=/run/current-system/sw/share/applications/cinephage-store.desktop

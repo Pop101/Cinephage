@@ -73,6 +73,8 @@ in pkgs.testers.runNixOSTest {
     tv.send_key("meta_l-h")
     tv.wait_for_text("${if readmeScreenshots then "The Night Train" else "Your space"}",
                      timeout=timedelta(seconds=90))
+    home_text = tv.get_screen_text()
+    assert "Live Captions" not in home_text and "Audio Modes" not in home_text
     tv.screenshot("homescreen")
     ${pkgs.lib.optionalString readmeScreenshots ''
       tv.send_key("down")
@@ -94,5 +96,19 @@ in pkgs.testers.runNixOSTest {
       tv.wait_for_text("Netflix", timeout=timedelta(seconds=90))
       tv.screenshot("watch")
     ''}
+
+    tv.succeed(desktop("systemd-run --user --collect plasma-bigscreen-settings"))
+    tv.wait_for_text("Audio & Captions", timeout=timedelta(seconds=90))
+    # Audio Devices is first in Settings. The new panel is directly below it.
+    tv.send_key("down")
+    tv.send_key("ret")
+    tv.wait_for_text("Caption width", timeout=timedelta(seconds=90))
+    tv.send_key("right")
+    tv.send_key("ret")
+    tv.wait_until_succeeds(f"test $( {state} | cut -d' ' -f2 ) = true",
+                           timeout=timedelta(seconds=30))
+    tv.send_key("ret")
+    tv.wait_until_succeeds(f"test $( {state} | cut -d' ' -f2 ) = false",
+                           timeout=timedelta(seconds=30))
   '';
 }

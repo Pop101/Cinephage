@@ -1,6 +1,6 @@
 # Audio and live captions
 
-Meta opens the Bigscreen sidebar. Live captions start off at each login. Enabling them starts local English recognition on the default PipeWire output monitor. Changing the playback device also changes the caption source. The slider saves the caption width (30–90%) in `~/.config/cinephage/captions.json`. The recognizer discards its transcript when it stops.
+Open **Settings → Audio & Captions** to change these controls. Live captions start off at each login. Enabling them starts local English recognition on the default PipeWire output monitor. Changing the playback device also changes the caption source. The slider saves the caption width (30–90%) in `~/.config/cinephage/captions.json`. The recognizer discards its transcript when it stops.
 
 Night Listening applies the existing downward compressor (−24 dB, 4:1, 10 ms attack, 220 ms release, zero makeup) and limiter (−6 dB threshold, −2 dB output gain). Pure Music has an empty effects chain. Off enables global bypass. Select the TV or USB audio device you want as the default output.
 

@@ -28,14 +28,16 @@ let
   '';
 
   kcm = pkgs.stdenv.mkDerivation {
-    pname = "cinephage-fmhy-settings";
+    pname = "cinephage-bigscreen-settings";
     version = "1.0";
     src = src + "/settings";
     nativeBuildInputs = with pkgs; [ cmake kdePackages.extra-cmake-modules kdePackages.wrapQtAppsHook ];
     buildInputs = with pkgs.kdePackages; [ qtbase qtdeclarative kcoreaddons kcmutils ];
     dontWrapQtApps = true;
     postInstall = ''
-      test -f "$out/${pkgs.qt6.qtbase.qtPluginPrefix}/plasma/kcms/systemsettings/kcm_mediacenter_cinephage_fmhy.so"
+      for panel in fmhy media; do
+        test -f "$out/${pkgs.qt6.qtbase.qtPluginPrefix}/plasma/kcms/systemsettings/kcm_mediacenter_cinephage_$panel.so"
+      done
     '';
   };
   settings = pkgs.writeShellScriptBin "cinephage-settings" ''
@@ -97,6 +99,7 @@ in
       updates_disabled = true;
     }) extensions;
   };
+  environment.sessionVariables.QT_PLUGIN_PATH = [ "${kcm}/${pkgs.qt6.qtbase.qtPluginPrefix}" ];
   environment.systemPackages = launchers ++ [ assets kcm browser settings refresh render room pkgs.kdePackages.discover ];
 
   services.flatpak.enable = true;

@@ -10,8 +10,11 @@ set(QT_MAJOR_VERSION 6)
 include(KDEInstallDirs6)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons KCMUtils)
 add_library(kcm_mediacenter_cinephage_fmhy MODULE fmhy_kcm.cpp resources.qrc)
-set_target_properties(kcm_mediacenter_cinephage_fmhy PROPERTIES PREFIX "")
+add_library(kcm_mediacenter_cinephage_media MODULE media_kcm.cpp media.qrc)
+set_target_properties(kcm_mediacenter_cinephage_fmhy kcm_mediacenter_cinephage_media PROPERTIES PREFIX "")
 target_link_libraries(kcm_mediacenter_cinephage_fmhy PRIVATE
   Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick KF6::CoreAddons KF6::KCMUtilsQuick)
-install(TARGETS kcm_mediacenter_cinephage_fmhy
+target_link_libraries(kcm_mediacenter_cinephage_media PRIVATE
+  Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick KF6::CoreAddons KF6::KCMUtilsQuick)
+install(TARGETS kcm_mediacenter_cinephage_fmhy kcm_mediacenter_cinephage_media
   DESTINATION "${KDE_INSTALL_PLUGINDIR}/plasma/kcms/systemsettings")

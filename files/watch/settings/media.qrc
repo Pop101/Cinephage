@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/kcm/kcm_mediacenter_cinephage_media">
+    <file alias="main.qml">ui/audio.qml</file>
+    <file alias="MediaControls.qml">ui/MediaControls.qml</file>
+  </qresource>
+</RCC>

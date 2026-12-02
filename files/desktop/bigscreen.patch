@@ -31,44 +31,12 @@
                  onCloseRequested: root.closeRequested()
                  onScreenshotRequested: root.screenshotRequested()
 
-@@ -186,9 +188,9 @@
-                 id: tasksButton
-                 Layout.fillWidth: true
-
--                property Item downItem: visible ? tasksButton : controllerButton.downItem
-+                property Item downItem: visible ? tasksButton : mediaControls.firstControl
-                 property Item upItem: visible ? tasksButton : searchButton
--                KeyNavigation.down: controllerButton.downItem
-+                KeyNavigation.down: mediaControls.firstControl
-                 KeyNavigation.up: searchButton
-
-                 visible: showTasksButton
-@@ -200,15 +202,25 @@
-                 }
-             }
-
-+            MediaControls {
-+                id: mediaControls
-+                Layout.fillWidth: true
-+                Layout.topMargin: 14
-+                Layout.bottomMargin: 10
-+                previousItem: tasksButton.upItem
-+                nextItem: controllerButton.downItem
-+                onCloseRequested: root.closeRequested()
-+            }
-+
-             Item { Layout.fillHeight: true }
-
-             Bigscreen.SwitchDelegate {
-                 id: controllerButton
-                 Layout.fillWidth: true
+@@ -207,7 +209,7 @@
 
 -                property Item downItem: visible ? controllerButton : keyboardButton
--                property Item upItem: visible ? controllerButton : tasksButton.upItem
--                KeyNavigation.up: tasksButton.upItem
 +                property Item downItem: visible ? controllerButton : keyboardButton.downItem
-+                property Item upItem: visible ? controllerButton : mediaControls.lastControl
-+                KeyNavigation.up: mediaControls.lastControl
+                 property Item upItem: visible ? controllerButton : tasksButton.upItem
+                 KeyNavigation.up: tasksButton.upItem
                  KeyNavigation.down: keyboardButton.downItem
 
                  visible: ControllerHandler.ControllerHandlerStatus.sdlControllerConnected

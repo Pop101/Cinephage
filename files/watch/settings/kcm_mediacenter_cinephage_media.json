@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Name": "Audio & Captions",
+        "Description": "Choose the audio mode and configure live captions",
+        "Icon": "audio-volume-medium",
+        "FormFactors": ["mediacenter"],
+        "License": "MIT",
+        "Version": "1.0"
+    },
+    "X-KDE-System-Settings-Parent-Category": "sound",
+    "X-KDE-Weight": 50
+}

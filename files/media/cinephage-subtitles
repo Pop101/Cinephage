@@ -1,9 +1,9 @@
 #!/bin/sh
-# Compatibility entry point. All visible controls live in the native sidebar.
+# Compatibility entry point for older shortcuts and scripts.
 set -eu
 case "${1:-show}" in
  show|audio|toggle)
-  exec busctl --user call org.kde.kglobalaccel /component/plasmashell org.kde.kglobalaccel.Component invokeShortcut s 'Toggle Bigscreen Home Overlay';;
+  exec cinephage-settings -m kcm_mediacenter_cinephage_media;;
  status)
   exec busctl --user call org.cinephage.Controls /org/cinephage/Controls org.cinephage.Controls GetState;;
  live-on|live-off)

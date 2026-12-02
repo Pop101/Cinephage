@@ -90,7 +90,7 @@ in
   };
 
   systemd.user.services.cinephage-captions = {
-    description = "Bigscreen live captions and sidebar controls";
+    description = "Bigscreen live captions and audio controls";
     partOf = [ "graphical-session.target" ];
     wantedBy = [ "xdg-desktop-autostart.target" ];
     after = [ "graphical-session.target" "dbus.socket" "cinephage-audio.service" ];

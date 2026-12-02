@@ -1,24 +1,22 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Native controls in the Windows-key sidebar. No secondary popup.
+// Native media controls for the Bigscreen settings page.
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
+import org.kde.bigscreen as Bigscreen
 import org.kde.plasma.workspace.dbus as DBus
 
 ColumnLayout {
     id: root
     spacing: 6
-    property Item previousItem
-    property Item nextItem
+    property Item menuItem
     readonly property alias firstControl: liveSwitch
-    readonly property alias lastControl: findSrt
     readonly property bool liveEnabled: remote.properties.Enabled === true
     readonly property int windowSize: remote.properties.WindowSize || 60
     readonly property string audioMode: remote.properties.AudioMode || "unknown"
     property string errorMessage: ""
-    signal closeRequested()
 
     DBus.DBusServiceWatcher {
         id: service
@@ -49,7 +47,7 @@ ColumnLayout {
     }
     function audioIndex() { return ({off: 0, night: 1, pure: 2})[root.audioMode] ?? -1; }
 
-    QQC2.SwitchDelegate {
+    Bigscreen.SwitchDelegate {
         id: liveSwitch
         objectName: "cinephageLiveCaptions"
         Layout.fillWidth: true
@@ -58,7 +56,7 @@ ColumnLayout {
         font.weight: Font.DemiBold
         enabled: service.registered
         checked: root.liveEnabled
-        KeyNavigation.up: root.previousItem
+        KeyNavigation.left: root.menuItem
         KeyNavigation.down: sizeSlider
         onClicked: {
             root.call("SetEnabled", [checked], "b");
@@ -164,10 +162,7 @@ ColumnLayout {
         flat: true
         font.pixelSize: 19
         KeyNavigation.up: audioSelector
-        KeyNavigation.down: root.nextItem
-        onClicked: {
-            root.call("FindSrt", [], "");
-            root.closeRequested();
-        }
+        KeyNavigation.left: root.menuItem
+        onClicked: root.call("FindSrt", [], "")
     }
 }

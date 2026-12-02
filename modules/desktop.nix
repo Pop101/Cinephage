@@ -33,7 +33,7 @@ let
     cp ${src}/{HomeCard,ShortcutArt}.qml \
       "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/launcher/delegates/"
     cp ${src}/Splash.qml "$out/look-and-feel/org.kde.plasma.bigscreen/contents/splash/Splash.qml"
-    cp ${src}/{MediaControls,CaptionWindow}.qml \
+    cp ${src}/CaptionWindow.qml \
       "$out/plasmoids/org.kde.bigscreen.homescreen/contents/ui/homeoverlay/"
   '';
 
@@ -83,6 +83,11 @@ in
 
   # The shell and palette follow the booted generation. Favorites are editable first-login defaults.
   environment.etc."cinephage/bigscreen".source = shellData;
+  systemd.user.services.plasma-plasmashell = {
+    overrideStrategy = "asDropin";
+    serviceConfig.ExecStartPre =
+      "-${pkgs.python3}/bin/python3 -B ${src}/remove-old-media-pins.py %h/.config/bigscreen-favs";
+  };
   environment.etc."xdg/kdeglobals".source = "${src}/kdeglobals";
   systemd.tmpfiles.rules = [
     "d ${home}/.config 0700 cinephage users -"
