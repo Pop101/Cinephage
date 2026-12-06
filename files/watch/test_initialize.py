@@ -8,7 +8,7 @@ import unittest
 SOURCE = Path(__file__).resolve().parent
 sys.path.insert(0, str(SOURCE / "lib"))
 from fmhy_refresh import Paths, load_manifest, owned_desktops, read_cards, refresh, render_saved
-from catalog import BY_ID, MASK
+from catalog import BY_ID, FMHY_GROUP, MASK, preferences_file
 from initialize import initialize
 from service_icons import install_icons
 
@@ -53,26 +53,40 @@ class OfflineWatchTest(unittest.TestCase):
             install_icons(SOURCE, icons)
             initialize(paths, SOURCE, icons)
             chosen = {key: False for key in BY_ID}
-            chosen["weekly"] = False
+            chosen[FMHY_GROUP] = False
             initialize(paths, SOURCE, icons, chosen)
             self.assertEqual(read_cards(paths), [])
             self.assertEqual((paths.applications / "netflix.desktop").read_bytes(), MASK)
             self.assertIn(b"Hidden=true", (paths.applications / "cinephage-fmhy-7movies.desktop").read_bytes())
             render_saved(paths)
             self.assertEqual(read_cards(paths), [])
-            paths.config.write_text("[FMHY]\nCount=1\n")
+            paths.config.write_text("[FMHY]\nCount=2\n")
+
             def icon(service, destination, paths):
                 destination.write_bytes((SOURCE / "seed/icons/7movies.png").read_bytes())
-            refresh(paths, "## Streaming Sites\n### Stream Aggregators\n- [Example](https://example.com) - Movies / TV\n",
-                    icon_preparer=icon, update_cache=False)
+
+            feed = ("## Streaming Sites\n### Stream Aggregators\n"
+                    "- [Example](https://example.com) - Movies / TV\n"
+                    "- [Another](https://another.example) - Movies / TV\n")
+            refresh(paths, feed, icon_preparer=icon, update_cache=False)
+            launchers = [paths.applications / f"cinephage-fmhy-{key}.desktop" for key in ("example", "another")]
             self.assertEqual(read_cards(paths), [])
-            initialize(paths, SOURCE, icons, {"netflix": True, "weekly": True, "weekly/example": False})
-            self.assertEqual([card["name"] for card in read_cards(paths)], ["Netflix"])
+            for launcher in launchers:
+                self.assertIn(b"Hidden=true", launcher.read_bytes())
+
+            # Old individual overrides cannot hide part of the collection.
+            preferences_file(paths).write_text(json.dumps({**chosen, "weekly/example": False}))
+            initialize(paths, SOURCE, icons, {"netflix": True, FMHY_GROUP: True})
+            self.assertEqual([card["name"] for card in read_cards(paths)], ["Example", "Another", "Netflix"])
             self.assertFalse((paths.applications / "netflix.desktop").exists())
-            initialize(paths, SOURCE, icons, {"weekly/example": True})
-            self.assertEqual([card["name"] for card in read_cards(paths)], ["Example", "Netflix"])
-            initialize(paths, SOURCE, icons)
-            self.assertEqual([card["name"] for card in read_cards(paths)], ["Example", "Netflix"])
+            for launcher in launchers:
+                self.assertIn(b"Hidden=false", launcher.read_bytes())
+
+            refresh(paths, feed.replace("Another", "Rotated").replace("another.example", "rotated.example"),
+                    icon_preparer=icon, update_cache=False)
+            self.assertEqual([card["name"] for card in read_cards(paths)], ["Example", "Rotated", "Netflix"])
+            self.assertIn(b"Hidden=false", launchers[0].read_bytes())
+            self.assertIn(b"Hidden=false", (paths.applications / "cinephage-fmhy-rotated.desktop").read_bytes())
 
 
 if __name__ == "__main__":

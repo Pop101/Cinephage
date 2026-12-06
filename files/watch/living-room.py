@@ -13,8 +13,8 @@ from PySide6.QtWidgets import (
 )
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "lib"))
-from catalog import CATALOG, SOURCE, preferences, visible
-from fmhy_refresh import Paths, atomic_write, load_manifest
+from catalog import CATALOG, FMHY_GROUP, SOURCE, preferences, visible
+from fmhy_refresh import Paths, atomic_write
 from initialize import initialize
 import maintenance
 
@@ -184,10 +184,7 @@ class Room(QWidget):
                 item.setIcon(QIcon(str(icon)))
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if visible(key, self.choices) else Qt.CheckState.Unchecked)
-        option("weekly", "Weekly picks  ·  Show the rotating collection")
-        for pick in load_manifest(self.paths)["services"]:
-            option("weekly/" + pick["id"], pick["name"] + "  ·  Weekly picks",
-                   self.paths.icons / (pick["id"] + ".png"))
+        option(FMHY_GROUP, "FMHY.net  ·  Streaming picks, updated weekly")
         for app in sorted(CATALOG, key=lambda a: (a["group"], a["name"].casefold())):
             label = app["name"] + "  ·  " + app["group"]
             if app.get("playbackNote"):

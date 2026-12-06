@@ -5,6 +5,7 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parents[1]
 CATALOG = json.loads((SOURCE / "services.json").read_text(encoding="utf-8"))
 BY_ID = {item["id"]: item for item in CATALOG}
+FMHY_GROUP = "weekly"
 SYSTEM_APPS = Path("/run/current-system/sw/share/applications")
 MASK = b"[Desktop Entry]\nType=Application\nName=Hidden service\nHidden=true\nX-Cinephage-Visibility=true\n"
 
@@ -25,10 +26,6 @@ def preferences(paths):
 
 def visible(service_id, choices):
     return choices.get(service_id, BY_ID.get(service_id, {}).get("defaultVisible", True))
-
-
-def weekly_visible(service_id, choices):
-    return visible("weekly", choices) and visible("weekly/" + service_id, choices)
 
 
 def catalog_cards(previous, choices, icon_root):

@@ -36,7 +36,7 @@ Cinephage boots straight into Plasma Bigscreen. Use a keyboard or controller to 
 
 - **Find a title.** Open Bigscreen Search, choose JustWatch, then select a provider to start watching. Change the country code for regional offers.
 - **Finish an episode.** Select the last-watched title on Home or a **Resume at** card in Recently viewed. Press Play if the site asks. Other cards reopen the title page.
-- **Change the lineup.** Show or hide services in Settings. Open TV Store for media apps or install a Nix package by name. Find live captions and listening presets under **Settings → Audio & Captions**.
+- **Change the lineup.** Show or hide services in Settings. **FMHY.net** controls the whole weekly rotation. Open TV Store for media apps or install a Nix package by name. Find live captions and listening presets under **Settings → Audio & Captions**.
 - **Update or roll back.** Open Updates & Recovery to check for a release or restore the previous generation.
 
 Home uses artwork from supported players when available. To enable MoviePosterDB lookup, put your embed API key in `~/.config/cinephage/movieposterdb-key` (mode `0600`) and sign out and back in. This sends the last played title to MoviePosterDB. Use a key with the appropriate plan for your use. [MoviePosterDB API docs](https://movieposterdb.com/it/embed/docs)

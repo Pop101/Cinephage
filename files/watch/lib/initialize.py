@@ -3,8 +3,7 @@ import fcntl
 import json
 from pathlib import Path
 
-from catalog import (CATALOG, MASK, SYSTEM_APPS, catalog_cards, preferences, preferences_file,
-                     visible, weekly_visible)
+from catalog import CATALOG, FMHY_GROUP, MASK, SYSTEM_APPS, catalog_cards, preferences, preferences_file, visible
 from fmhy_refresh import (
     ASSETS, PREFIX, Paths, commit_changes, desktop_text, digest, legacy_entries,
     load_manifest, manual_content, read_cards, owned_desktops, recover_transaction, render_portal,
@@ -61,9 +60,10 @@ def initialize(paths: Paths, source: Path, icon_root: Path, changes=None) -> Non
                 writes[icon] = (source / "seed/icons" / icon.name).read_bytes()
             state["desktop_hashes"] = {}
 
+        show_fmhy = visible(FMHY_GROUP, choices)
         for service in selected:
             launcher = paths.applications / f'{PREFIX}{service["id"]}.desktop'
-            data = desktop_text(service, paths, weekly_visible(service["id"], choices))
+            data = desktop_text(service, paths, show_fmhy)
             writes[launcher] = data
             state["desktop_hashes"][launcher.name] = digest(data)
         cards = catalog_cards(previous, choices, icon_root)

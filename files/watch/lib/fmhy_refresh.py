@@ -23,7 +23,7 @@ import tempfile
 from urllib.parse import quote, urljoin, urlsplit
 from urllib.request import Request, urlopen
 
-from catalog import BY_ID, preferences, preferences_file, weekly_visible
+from catalog import BY_ID, FMHY_GROUP, preferences, preferences_file, visible
 from fmhy_source import normalize_url, parse_services, select_services
 
 SOURCE_URL = "https://fmhy.net/single-page.md"
@@ -364,9 +364,11 @@ def desktop_text(service: dict, paths: Paths, shown: bool = True) -> bytes:
 def render_portal(services: list[dict], manual: list[dict], paths: Paths, assets: Path, choices=None) -> bytes:
     if choices is None:
         choices = preferences(paths)
+    if not visible(FMHY_GROUP, choices):
+        return render_cards(manual, assets)
     weekly = [{
         **entry, "managed": MANAGER, "icon": (paths.icons / (entry["id"] + ".png")).as_uri(),
-    } for entry in services if weekly_visible(entry["id"], choices)]
+    } for entry in services]
     return render_cards(weekly + manual, assets)
 
 
@@ -494,6 +496,7 @@ def refresh(paths: Paths, markdown: str, assets: Path = ASSETS,
                     continue
             available.append(candidate)
         choices = preferences(paths)
+        show_fmhy = visible(FMHY_GROUP, choices)
         selected = select_services(available, count, excluded, manual_urls)
         writes = {}
         hashes = {}
@@ -512,7 +515,7 @@ def refresh(paths: Paths, markdown: str, assets: Path = ASSETS,
                     raise ValueError("Icon preparer did not produce a valid-size PNG.")
                 writes[paths.icons / icon.name] = image
                 filename = f'{PREFIX}{service["id"]}.desktop'
-                data = desktop_text(service, paths, weekly_visible(service["id"], choices))
+                data = desktop_text(service, paths, show_fmhy)
                 writes[paths.applications / filename] = data
                 hashes[filename] = digest(data)
             writes[paths.portal] = render_portal(selected, manual, paths, assets)
