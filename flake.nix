@@ -9,11 +9,16 @@
       system = "x86_64-linux";
       pkgs = import nixpkgs {
         inherit system;
-        config.allowUnfreePredicate = pkg: lib.getName pkg == "widevine-cdm";
+        config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [
+          "steam"
+          "steam-unwrapped"
+          "widevine-cdm"
+        ];
       };
       modules = [
         ./hosts/cinephage
         ./modules/desktop.nix
+        ./modules/gaming.nix
         ./modules/media.nix
         ./modules/watch.nix
       ];

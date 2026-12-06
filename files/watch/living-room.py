@@ -1,6 +1,8 @@
 """First-run setup, service selection and TV software for a Bigscreen session."""
 from pathlib import Path
 import re
+import shutil
+import subprocess
 import sys
 
 from PySide6.QtCore import QEvent, QProcess, QSize, Qt, QTimer
@@ -17,6 +19,7 @@ from initialize import initialize
 import maintenance
 
 ICON_ROOT = Path("/run/current-system/sw/share/icons/hicolor/256x256/apps")
+NETFLIX_GAMES = "https://www.netflix.com/games"
 FEATURED = [
     ("Kodi", "Organize a local movie and TV library", "tv.kodi.Kodi"),
     ("VLC", "Play files and network streams", "org.videolan.VLC"),
@@ -26,6 +29,26 @@ FEATURED = [
 K = Qt.Key
 OK = {K.Key_Return, K.Key_Enter, K.Key_Select}
 BACK = {K.Key_Escape, K.Key_Back}
+
+
+def open_netflix_games():
+    chrome = shutil.which("google-chrome-stable") or shutil.which("google-chrome")
+    flags = ["--no-first-run", "--new-window", "--start-fullscreen", NETFLIX_GAMES]
+    if chrome:
+        started, _ = QProcess.startDetached(chrome, flags)
+        return started
+
+    # Reuse Chrome installed through Discover as well as from a Nix profile.
+    try:
+        info = subprocess.run(
+            ["flatpak", "info", "com.google.Chrome"], capture_output=True, timeout=3,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    if info.returncode != 0:
+        return False
+    started, _ = QProcess.startDetached("flatpak", ["run", "com.google.Chrome", *flags])
+    return started
 
 
 class Room(QWidget):
@@ -39,7 +62,8 @@ class Room(QWidget):
         self.address_timer = QTimer(self)
         self.address_timer.setInterval(3000)
         self.address_timer.timeout.connect(self.update_address)
-        self.setWindowTitle({"store": "TV Store", "services": "Manage Services", "recovery": "Updates & Recovery"}.get(mode, "Cinephage Setup"))
+        self.setWindowTitle({"store": "TV Store", "services": "Manage Services", "recovery": "Updates & Recovery",
+                             "netflix-games": "Netflix Games"}.get(mode, "Cinephage Setup"))
         outer = QVBoxLayout(self)
         outer.setContentsMargins(64, 38, 64, 36)
         self.body = QWidget()
@@ -67,6 +91,8 @@ class Room(QWidget):
             self.store()
         elif mode == "services":
             self.services()
+        elif mode == "netflix-games":
+            self.netflix_games()
         else:
             self.network()
 
@@ -321,6 +347,27 @@ class Room(QWidget):
                              "https://flathub.org/repo/flathub.flatpakrepo"],
                  "Opening the app catalog…", lambda: self.launch("plasma-discover", args))
 
+    def netflix_games(self):
+        self.screen("netflix-games", "Netflix Games",
+                    "Install Google Chrome to play Netflix Games on this box. You’ll sign in to Netflix in Chrome.")
+        self.column.addStretch()
+        self.button("Install Chrome", self.install_netflix_browser).setFocus()
+        self.button("Back", self.close)
+
+    def install_netflix_browser(self):
+        if open_netflix_games():
+            self.close()
+            return
+
+        def open_games():
+            if open_netflix_games():
+                self.close()
+            else:
+                self.status.setText("Chrome was installed but could not open. Sign out and back in, then try again.")
+
+        self.run("env", ["NIXPKGS_ALLOW_UNFREE=1", "nix", "profile", "add", "--impure", "nixpkgs#google-chrome"],
+                 "Installing Chrome…", open_games)
+
     def packages(self):
         self.screen("packages", "Install a Nix package", "Enter a package name from nixpkgs, such as mpv or kdePackages.kdenlive. It installs for this user.")
         self.package = QLineEdit()
@@ -389,7 +436,9 @@ def main():
     if mode == "first-run" and (paths.config.parent / "cinephage/setup-complete").exists():
         return 0
     app = QApplication(sys.argv[:1])
-    if mode not in ("store", "recovery") and not paths.portal.is_file():
+    if mode == "netflix-games" and open_netflix_games():
+        return 0
+    if mode in ("first-run", "services") and not paths.portal.is_file():
         initialize(paths, SOURCE, ICON_ROOT)
     window = Room(mode, paths)
     app.installEventFilter(window)

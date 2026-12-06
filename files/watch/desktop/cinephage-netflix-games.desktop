@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Netflix Games
+Comment=Open the Netflix games catalog
+Exec=cinephage-room netflix-games
+Icon=cinephage-favicon-netflix
+Terminal=false
+StartupNotify=false
+Categories=Game;
+Keywords=netflix;party;cloud;games;

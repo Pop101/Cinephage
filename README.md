@@ -1,6 +1,6 @@
 # Cinephage
 
-Turn a spare PC into a streaming box for finding a movie, picking a provider, and resuming an episode from the couch. [Build and flash it](#getting-started).
+Turn a spare PC into a streaming and Steam gaming box. [Build and flash it](#getting-started).
 
 [![Open GitHub issues](https://img.shields.io/github/issues/Pop101/Cinephage?style=flat-square)](https://github.com/Pop101/Cinephage/issues)
 
@@ -12,6 +12,7 @@ Turn a spare PC into a streaming box for finding a movie, picking a provider, an
 - [Technologies](#technologies)
 - [Getting Started](#getting-started)
 - [Usage](#usage)
+- [Gaming](#gaming)
 - [Screenshots](#screenshots)
 
 ## Overview
@@ -41,6 +42,12 @@ Cinephage boots straight into Plasma Bigscreen. Use a keyboard or controller to 
 Home uses artwork from supported players when available. To enable MoviePosterDB lookup, put your embed API key in `~/.config/cinephage/movieposterdb-key` (mode `0600`) and sign out and back in. This sends the last played title to MoviePosterDB. Use a key with the appropriate plan for your use. [MoviePosterDB API docs](https://movieposterdb.com/it/embed/docs)
 
 [Market research](RESEARCH.md) · [Wi-Fi and SSH setup](INSTALL.md) · [Audio and captions](MEDIA.md)
+
+## Gaming
+
+- **Steam.** Open **Games → Steam** to sign in from Big Picture. Steam downloads Valve Proton as games need it. To try another version, open a game's **Properties → Compatibility** and select a tool such as Proton Experimental. Some anti-cheat systems require the game's developer to enable Proton support. [Valve’s compatibility notes](https://partner.steamgames.com/doc/steamdeck/proton)
+- **Windows games outside Steam.** Add the installed `.exe` as a non-Steam game, then select Proton in its compatibility settings. For per-game scaling or fullscreen, enter `gamescope -f -- %command%` in Launch Options. [Add a non-Steam game](https://help.steampowered.com/en/faqs/view/4B8B-9697-2338-40EC) · [Gamescope options](https://github.com/ValveSoftware/gamescope#readme)
+- **Netflix Games.** Open **Games → Netflix Games**. The shortcut uses Chrome and offers to install it if needed. Sign in with your Netflix account and follow the game’s controller prompts. Availability depends on your region and device. [Netflix Games requirements](https://help.netflix.com/en/node/132197)
 
 ## Screenshots
 
